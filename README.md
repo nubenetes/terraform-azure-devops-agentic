@@ -1577,7 +1577,7 @@ Because this agentic modernized repository builds directly upon the architecture
 > #Terraform #Azure #DevOps #IaC #AzureDevOps #CloudArchitecture #ZeroTrust #MLOps #Automation #PlatformEngineering
 
 **11. Podcast 01: Engineering the Vision 2026 Infrastructure Baseline**
-- 🔗 **Link**: [https://www.youtube.com/watch?v=u286hij-Y48](https://www.youtube.com/watch?v=u286hij-Y48)
+- 🔗 **Link**: [https://www.youtube.com/watch?v=-xpgPfUjr-A](https://www.youtube.com/watch?v=-xpgPfUjr-A)
 - ⏱️ **Duration**: 46:27
 - 📝 **Full Description**:
 > 🎧 Podcast: Engineering the Vision 2026 Infrastructure Baseline on Azure
@@ -1596,7 +1596,7 @@ Because this agentic modernized repository builds directly upon the architecture
 > #Terraform #Azure #DevOps #IaC #AzureDevOps #CloudArchitecture #ZeroTrust #MLOps #Automation #PlatformEngineering
 
 **12. Podcast 02: Vision 2026 Azure Terraform Blueprint**
-- 🔗 **Link**: [https://www.youtube.com/watch?v=bk3ndIYdaMA](https://www.youtube.com/watch?v=bk3ndIYdaMA)
+- 🔗 **Link**: [https://www.youtube.com/watch?v=gPme_wes-PY](https://www.youtube.com/watch?v=gPme_wes-PY)
 - ⏱️ **Duration**: 53:35
 - 📝 **Full Description**:
 > 🎧 Podcast: Engineering the 2026 Azure Terraform Blueprint – Sovereign Cloud Architecture
