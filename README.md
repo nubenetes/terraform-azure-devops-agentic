@@ -1237,7 +1237,7 @@ Because this agentic modernized repository builds directly upon the architecture
 > #Terraform #Azure #DevOps #IaC #AzureDevOps #CloudArchitecture #ZeroTrust #MLOps #Automation #PlatformEngineering
 
 **13. Podcast: Infraestructura Soberana y Seguridad sin Contraseñas**
-- 🔗 **Link**: [https://www.youtube.com/watch?v=kQpkRmtZWgE](https://www.youtube.com/watch?v=kQpkRmtZWgE)
+- 🔗 **Link**: [https://www.youtube.com/watch?v=qHasaUQdnto](https://www.youtube.com/watch?v=qHasaUQdnto)
 - ⏱️ **Duration**: 30:57
 - 📝 **Full Description**:
 > 🎙️ Podcast: Terraform en Azure con Azure DevOps – Infraestructura Soberana y Seguridad sin Contraseñas
@@ -1256,7 +1256,7 @@ Because this agentic modernized repository builds directly upon the architecture
 > #Terraform #Azure #DevOps #IaC #AzureDevOps #CloudArchitecture #ZeroTrust #MLOps #Automation #PlatformEngineering
 
 **14. Podcast: Azure Terraform sin Contraseñas ni ClickOps**
-- 🔗 **Link**: [https://www.youtube.com/watch?v=NMSyPk3JgOQ](https://www.youtube.com/watch?v=NMSyPk3JgOQ)
+- 🔗 **Link**: [https://www.youtube.com/watch?v=lhuAUrig8jI](https://www.youtube.com/watch?v=lhuAUrig8jI)
 - ⏱️ **Duration**: 21:01
 - 📝 **Full Description**:
 > 🎙️ Podcast: Terraform en Azure con Azure DevOps – Cero ClickOps y Automatización Radical
