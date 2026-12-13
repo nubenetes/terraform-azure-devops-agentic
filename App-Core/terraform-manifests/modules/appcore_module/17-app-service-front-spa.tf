@@ -15,14 +15,19 @@
 # backendPool:  app-corecore-frontend
 #######################################################################################
 resource "azurerm_linux_web_app" "appcore_front_spa" {
-  name                = local.app_name_appcore_front_spa
-  location            = local.location
-  resource_group_name = azurerm_resource_group.appcore_rg.name
-  service_plan_id     = azurerm_service_plan.appcore_service_plan.id
-  https_only          = true
-  tags                = local.tags
+  name                          = local.app_name_appcore_front_spa
+  location                      = local.location
+  resource_group_name           = azurerm_resource_group.appcore_rg.name
+  service_plan_id               = azurerm_service_plan.appcore_service_plan.id
+  https_only                    = true
+  public_network_access_enabled = !var.enable_private_endpoints
+  virtual_network_subnet_id     = var.enable_vnet_integration ? azurerm_subnet.appcore_webapps.id : null
+  tags                          = local.tags
   site_config {
-    ftps_state = "Disabled"
+    ftps_state             = "Disabled"
+    minimum_tls_version    = "1.2"
+    http2_enabled          = true
+    vnet_route_all_enabled = var.enable_vnet_integration
     application_stack {
       docker_image_name        = "${var.app_docker_image_appcore_front_spa}:${var.app_docker_image_tag_appcore_front_spa}"
       docker_registry_url      = var.docker_registry
@@ -35,10 +40,8 @@ resource "azurerm_linux_web_app" "appcore_front_spa" {
     #AZURE_CLIENT_ID                     = azuread_application.appcore_back_api.client_id     
     #AZURE_CLIENT_SECRET                 = azuread_application_password.appcore_back_api.value    
     #AZURE_TENANT_ID                     = var.aad_tenant_id
-    DOCKER_REGISTRY_SERVER_PASSWORD = var.secret_docker_registry_server_password
-    DOCKER_REGISTRY_SERVER_URL      = var.docker_registry
-    DOCKER_REGISTRY_SERVER_USERNAME = var.docker_registry_username
-    DOCKER_ENABLE_CI                = var.docker_enable_ci
+    # DOCKER_REGISTRY_SERVER_* managed by site_config.application_stack in AzureRM v4
+    DOCKER_ENABLE_CI = var.docker_enable_ci
     #NODE_ENV                            = var.environment  # production, development, etc
     WEBSITES_PORT = 80 # this is required for custom containers. To manually configure a custom port, use the EXPOSE instruction in the Dockerfile and the app setting, WEBSITES_PORT, with a port value to bind on the container.
   }
@@ -86,14 +89,19 @@ resource "azurerm_linux_web_app" "appcore_front_spa" {
 # backendPool:  app-viewer-frontend-dev
 #######################################################################################
 resource "azurerm_linux_web_app" "app-analysis_viewer_front_spa" {
-  name                = local.app_name_analysis_viewer_front_spa
-  location            = local.location
-  resource_group_name = azurerm_resource_group.appcore_rg.name
-  service_plan_id     = azurerm_service_plan.appcore_service_plan.id
-  https_only          = true
-  tags                = local.tags
+  name                          = local.app_name_analysis_viewer_front_spa
+  location                      = local.location
+  resource_group_name           = azurerm_resource_group.appcore_rg.name
+  service_plan_id               = azurerm_service_plan.appcore_service_plan.id
+  https_only                    = true
+  public_network_access_enabled = !var.enable_private_endpoints
+  virtual_network_subnet_id     = var.enable_vnet_integration ? azurerm_subnet.appcore_webapps.id : null
+  tags                          = local.tags
   site_config {
-    ftps_state = "Disabled"
+    ftps_state             = "Disabled"
+    minimum_tls_version    = "1.2"
+    http2_enabled          = true
+    vnet_route_all_enabled = var.enable_vnet_integration
     application_stack {
       docker_image_name        = "${var.app_docker_image_analysis_viewer_frontend}:${var.app_docker_image_tag_analysis_viewer_frontend}"
       docker_registry_url      = var.docker_registry
@@ -106,11 +114,9 @@ resource "azurerm_linux_web_app" "app-analysis_viewer_front_spa" {
     #AZURE_CLIENT_ID                     = azuread_application.app-analysis_viewer_front_spa.application_id     
     #AZURE_CLIENT_SECRET                 = azuread_application_password.app-analysis_viewer_front_spa.value    
     #AZURE_TENANT_ID                     = var.aad_tenant_id
-    DOCKER_REGISTRY_SERVER_PASSWORD = var.secret_docker_registry_server_password
-    DOCKER_REGISTRY_SERVER_URL      = var.docker_registry
-    DOCKER_REGISTRY_SERVER_USERNAME = var.docker_registry_username
-    DOCKER_ENABLE_CI                = var.docker_enable_ci
-    WEBSITES_PORT                   = 80
+    # DOCKER_REGISTRY_SERVER_* managed by site_config.application_stack in AzureRM v4
+    DOCKER_ENABLE_CI = var.docker_enable_ci
+    WEBSITES_PORT    = 80
   }
   #######################################################################################
   # App Service Logs

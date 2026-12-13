@@ -2,21 +2,51 @@
 # https://github.com/hashicorp/terraform-provider-azurerm/blob/main/examples/app-service-certificate/stored-in-keyvault/main.tf
 
 resource "azurerm_key_vault" "appcore_keyvault_myclient" {
-  for_each                   = toset(var.client_names) # https://blog.gruntwork.io/terraform-tips-tricks-loops-if-statements-and-gotchas-f739bbae55f9
-  name                       = trimsuffix(substr(lower("kv-${each.value}-${local.appcore_dns_name}"), 0, 24), "-")
-  location                   = local.location
-  resource_group_name        = azurerm_resource_group.appcore_rg.name
-  tenant_id                  = data.azurerm_client_config.current.tenant_id
-  sku_name                   = "standard"
-  tags                       = local.tags
-  rbac_authorization_enabled = false
-  #enabled_for_template_deployment = true
+  for_each                      = toset(var.client_names) # https://blog.gruntwork.io/terraform-tips-tricks-loops-if-statements-and-gotchas-f739bbae55f9
+  name                          = trimsuffix(substr(lower("kv-${each.value}-${local.appcore_dns_name}"), 0, 24), "-")
+  location                      = local.location
+  resource_group_name           = azurerm_resource_group.appcore_rg.name
+  tenant_id                     = data.azurerm_client_config.current.tenant_id
+  sku_name                      = "standard"
+  soft_delete_retention_days    = var.vault_soft_delete_retention_days
+  purge_protection_enabled      = local.effective_kv_purge_protection
+  public_network_access_enabled = !var.enable_private_endpoints
+  tags                          = local.tags
+  rbac_authorization_enabled    = var.enable_client_keyvault_rbac
+
+  network_acls {
+    bypass         = "AzureServices"
+    default_action = var.enable_private_endpoints ? "Deny" : "Allow"
+  }
+
   depends_on = [
     azurerm_resource_group.appcore_rg,
   ]
 }
+
+resource "azurerm_role_assignment" "client_kv_admin_terraform" {
+  for_each             = var.enable_client_keyvault_rbac ? toset(var.client_names) : toset([])
+  scope                = azurerm_key_vault.appcore_keyvault_myclient[each.key].id
+  role_definition_name = "Key Vault Administrator"
+  principal_id         = data.azurerm_client_config.current.object_id
+}
+
+resource "azurerm_role_assignment" "client_kv_admin_group" {
+  for_each             = var.enable_client_keyvault_rbac ? toset(var.client_names) : toset([])
+  scope                = azurerm_key_vault.appcore_keyvault_myclient[each.key].id
+  role_definition_name = "Key Vault Administrator"
+  principal_id         = var.aad_administrators_group
+}
+
+resource "azurerm_role_assignment" "client_kv_applink_secrets" {
+  for_each             = var.enable_client_keyvault_rbac ? toset(var.client_names) : toset([])
+  scope                = azurerm_key_vault.appcore_keyvault_myclient[each.key].id
+  role_definition_name = "Key Vault Secrets Officer"
+  principal_id         = azuread_service_principal.applink_cloud_api.object_id
+}
+
 resource "azurerm_key_vault_access_policy" "azure_devops_pipeline" {
-  for_each     = toset(var.client_names)
+  for_each     = var.enable_client_keyvault_rbac ? toset([]) : toset(var.client_names)
   key_vault_id = azurerm_key_vault.appcore_keyvault_myclient[each.key].id
   tenant_id    = data.azurerm_client_config.current.tenant_id
   object_id    = data.azurerm_client_config.current.object_id # Service Principal of azure devops pipeline
@@ -54,7 +84,7 @@ resource "azurerm_key_vault_access_policy" "azure_devops_pipeline" {
   ]
 }
 resource "azurerm_key_vault_access_policy" "cloud_administrators" {
-  for_each     = toset(var.client_names)
+  for_each     = var.enable_client_keyvault_rbac ? toset([]) : toset(var.client_names)
   key_vault_id = azurerm_key_vault.appcore_keyvault_myclient[each.key].id
   tenant_id    = data.azurerm_client_config.current.tenant_id
   object_id    = var.aad_administrators_group # AAD_Administrators Security Group
@@ -99,7 +129,7 @@ resource "azurerm_key_vault_access_policy" "cloud_administrators" {
 # AAD DEVELOPERS GROUP - Key Vault Access Policy
 #################################################################
 resource "azurerm_key_vault_access_policy" "aad_developers_group" {
-  for_each                = toset(var.client_names)
+  for_each                = var.enable_client_keyvault_rbac ? toset([]) : toset(var.client_names)
   key_vault_id            = azurerm_key_vault.appcore_keyvault_myclient[each.key].id
   tenant_id               = data.azurerm_client_config.current.tenant_id
   object_id               = var.aad_developers_group
@@ -143,7 +173,7 @@ resource "azurerm_key_vault_access_policy" "aad_developers_group" {
 # - azuread_application.applink_cloud_api.api.oauth2_permission_scope.value = "user_impersonation"
 ###################################################################################################################################################
 resource "azurerm_key_vault_access_policy" "applink_cloud" {
-  for_each     = toset(var.client_names)
+  for_each     = var.enable_client_keyvault_rbac ? toset([]) : toset(var.client_names)
   key_vault_id = azurerm_key_vault.appcore_keyvault_myclient[each.key].id
   tenant_id    = azuread_service_principal.applink_cloud_api.application_tenant_id
   object_id    = azuread_service_principal.applink_cloud_api.object_id
@@ -175,7 +205,7 @@ resource "azurerm_key_vault_access_policy" "applink_cloud" {
 # Service Principal used by Azure DevOps App-Link pipeline
 ############################################################################
 resource "azurerm_key_vault_access_policy" "sp_applink" {
-  for_each     = toset(var.client_names)
+  for_each     = var.enable_client_keyvault_rbac ? toset([]) : toset(var.client_names)
   key_vault_id = azurerm_key_vault.appcore_keyvault_myclient[each.key].id
   tenant_id    = data.azurerm_client_config.current.tenant_id
   object_id    = var.sp_app_link_object_id
@@ -210,7 +240,7 @@ resource "azurerm_key_vault_access_policy" "sp_applink" {
 # - app_role defined in azuread_application.appcore_back_api.app_role ("Admin" & "Viewer")
 #################################################################################################################################################################################
 resource "azurerm_key_vault_access_policy" "compound_identity_appcore_back_api_app_role_viewer" {
-  for_each       = toset(var.client_names)
+  for_each       = var.enable_client_keyvault_rbac ? toset([]) : toset(var.client_names)
   key_vault_id   = azurerm_key_vault.appcore_keyvault_myclient[each.key].id
   tenant_id      = azuread_service_principal.appcore_back_api.application_tenant_id
   object_id      = azuread_group.appcore_user_role[each.key].object_id # Security Principal Group (object_id)
@@ -230,7 +260,7 @@ resource "azurerm_key_vault_access_policy" "compound_identity_appcore_back_api_a
 }
 
 resource "azurerm_key_vault_access_policy" "compound_identity_appcore_back_api_app_role_admin" {
-  for_each       = toset(var.client_names)
+  for_each       = var.enable_client_keyvault_rbac ? toset([]) : toset(var.client_names)
   key_vault_id   = azurerm_key_vault.appcore_keyvault_myclient[each.key].id
   tenant_id      = azuread_service_principal.appcore_back_api.application_tenant_id
   object_id      = azuread_group.appcore_admin_role[each.key].object_id # Security Principal Group (object_id)

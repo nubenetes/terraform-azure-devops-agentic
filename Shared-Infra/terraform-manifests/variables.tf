@@ -308,3 +308,87 @@ variable "aks_developers" {
     "cloud-admin@example.com",
   ]
 }
+
+################################################################################
+# CAF-2026 Hub-Spoke Networking & Defender Feature Flags
+################################################################################
+
+variable "enable_hub_network" {
+  description = "Feature Flag: Deploy CAF-2026 Regional Hub Virtual Network, NAT Gateway, NSGs & Private DNS Zones"
+  type        = bool
+  default     = true
+}
+
+variable "hub_vnet_cidr_europe" {
+  description = "Non-overlapping Hub VNet CIDR for North Europe (avoiding 10.0.0.0/19, 10.10.0.0/24, 10.240.0.0/16)"
+  type        = string
+  default     = "10.100.0.0/22"
+
+  validation {
+    condition     = can(cidrhost(var.hub_vnet_cidr_europe, 0))
+    error_message = "hub_vnet_cidr_europe must be a valid IPv4 CIDR block."
+  }
+}
+
+variable "hub_vnet_cidr_unitedstates" {
+  description = "Non-overlapping Hub VNet CIDR for Central US (avoiding 10.0.0.0/19, 10.10.0.0/24, 10.240.0.0/16)"
+  type        = string
+  default     = "10.101.0.0/22"
+
+  validation {
+    condition     = can(cidrhost(var.hub_vnet_cidr_unitedstates, 0))
+    error_message = "hub_vnet_cidr_unitedstates must be a valid IPv4 CIDR block."
+  }
+}
+
+variable "availability_zones" {
+  description = "Availability Zones for Hub Firewall & zone-aware resources"
+  type        = list(string)
+  default     = ["1", "2", "3"]
+}
+
+variable "enable_nat_gateway" {
+  description = "Enable Regional Hub NAT Gateway"
+  type        = bool
+  default     = true
+}
+
+variable "enable_azure_firewall" {
+  description = "Opt-in Azure Firewall & Firewall Policy in the Regional Hub (false by default for FinOps)"
+  type        = bool
+  default     = false
+}
+
+variable "firewall_sku_tier" {
+  description = "Azure Firewall SKU tier ('Standard' or 'Premium')"
+  type        = string
+  default     = "Standard"
+
+  validation {
+    condition     = contains(["Standard", "Premium"], var.firewall_sku_tier)
+    error_message = "firewall_sku_tier must be either 'Standard' or 'Premium'."
+  }
+}
+
+variable "enable_private_dns_zones" {
+  description = "Deploy centralized Azure Private Link DNS zones in the Regional Hub"
+  type        = bool
+  default     = true
+}
+
+variable "defender_pricing_tier" {
+  description = "Override Microsoft Defender for Cloud pricing tier ('Free' or 'Standard'); auto-selects Standard on pro when empty"
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = contains(["", "Free", "Standard"], var.defender_pricing_tier)
+    error_message = "defender_pricing_tier must be empty, 'Free', or 'Standard'."
+  }
+}
+
+variable "purge_soft_delete_on_destroy" {
+  description = "Allow Terraform provider to purge soft-deleted Key Vaults on destroy (false recommended by WAF 2026)"
+  type        = bool
+  default     = false
+}

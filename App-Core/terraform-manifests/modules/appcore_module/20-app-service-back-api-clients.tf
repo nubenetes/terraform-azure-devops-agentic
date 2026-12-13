@@ -27,15 +27,20 @@ data "azuread_application" "app-analysis_viewer_back_api_legacy_pro" {
 #######################################################################################
 
 resource "azurerm_linux_web_app" "app-analysis_viewer_back_api_myclient" {
-  for_each            = toset(var.client_names) # https://blog.gruntwork.io/terraform-tips-tricks-loops-if-statements-and-gotchas-f739bbae55f9
-  name                = "app-${var.Enterprise_product}-${var.app-analysis-service_name}-viewer-back-${each.value}-${local.instance_environment}"
-  location            = local.location
-  resource_group_name = azurerm_resource_group.appcore_rg.name
-  service_plan_id     = azurerm_service_plan.appcore_service_plan.id
-  https_only          = true
-  tags                = local.tags
+  for_each                      = toset(var.client_names) # https://blog.gruntwork.io/terraform-tips-tricks-loops-if-statements-and-gotchas-f739bbae55f9
+  name                          = "app-${var.Enterprise_product}-${var.app-analysis-service_name}-viewer-back-${each.value}-${local.instance_environment}"
+  location                      = local.location
+  resource_group_name           = azurerm_resource_group.appcore_rg.name
+  service_plan_id               = azurerm_service_plan.appcore_service_plan.id
+  https_only                    = true
+  public_network_access_enabled = !var.enable_private_endpoints
+  virtual_network_subnet_id     = var.enable_vnet_integration ? azurerm_subnet.appcore_webapps.id : null
+  tags                          = local.tags
   site_config {
-    ftps_state = "Disabled"
+    ftps_state             = "Disabled"
+    minimum_tls_version    = "1.2"
+    http2_enabled          = true
+    vnet_route_all_enabled = var.enable_vnet_integration
     application_stack {
       docker_image_name        = "${var.app_docker_image_analysis_viewer_backend}:${var.app_docker_image_tag_analysis_viewer_backend}"
       docker_registry_url      = var.docker_registry
@@ -62,22 +67,20 @@ resource "azurerm_linux_web_app" "app-analysis_viewer_back_api_myclient" {
     APP_ENVIRONMENT = local.appcore_dns_name
     #AZURE_CLIENT_ID                     = (var.environment != "pro") ? azuread_application.app-analysis_viewer_back_api_myclient[each.key].client_id:"00000000-0000-0000-0000-000000000000"
     #AZURE_CLIENT_SECRET                 = (var.environment != "pro") ? azuread_application_password.app-analysis_viewer_back_api_myclient[each.key].value:"00000~ANONYMIZED_SECRET_00000"
-    AZURE_CLIENT_ID                 = ((var.environment != "pro") && (var.environment != "res") && (var.environment != "dem")) ? data.azuread_application.app-analysis_viewer_back_api_legacy_dev.client_id : data.azuread_application.app-analysis_viewer_back_api_legacy_pro.client_id
-    AZURE_CLIENT_SECRET             = ((var.environment != "pro") && (var.environment != "res") && (var.environment != "dem")) ? "00000~ANONYMIZED_SECRET_00000" : "00000~ANONYMIZED_SECRET_00000"
-    AZURE_TENANT_ID                 = var.aad_tenant_id
-    DOCKER_REGISTRY_SERVER_PASSWORD = var.secret_docker_registry_server_password
-    DOCKER_REGISTRY_SERVER_URL      = var.docker_registry
-    DOCKER_REGISTRY_SERVER_USERNAME = var.docker_registry_username
-    DOCKER_ENABLE_CI                = var.docker_enable_ci
-    applink_URL                     = "https://${local.appcore_fqdn}/applinkcloud"
-    PDF_URL                         = "https://${local.appcore_fqdn}/report/pdf"
-    MONGO_URL                       = replace(join("/", [mongodbatlas_advanced_cluster.cluster.connection_strings[0].standard_srv, "modb-${var.Enterprise_product}-${each.value}"]), "mongodb+srv://", "mongodb+srv://${var.mongodb_atlas_dbuser}:${var.secret_mongodb_atlas_dbuser_password}@") # Dec 21st 2022: still required by THIS app service (instead of pulling secret from KV)
-    Enterprise_BASE_PATH            = "/home/workspace/compose_omni/Enterprise"
-    Enterprise_record_PATH          = "/records"
-    STORAGE_ACCESS_KEY              = azurerm_storage_account.appcore.primary_access_key
-    STORAGE_ACCOUNT                 = azurerm_storage_account.appcore.name
-    STORAGE_DISK                    = "fs-${var.Enterprise_product}-${each.value}-${local.instance_environment}"
-    WEBSITES_PORT                   = 3002 # this is required for custom containers. To manually configure a custom port, use the EXPOSE instruction in the Dockerfile and the app setting, WEBSITES_PORT, with a port value to bind on the container.
+    AZURE_CLIENT_ID     = ((var.environment != "pro") && (var.environment != "res") && (var.environment != "dem")) ? data.azuread_application.app-analysis_viewer_back_api_legacy_dev.client_id : data.azuread_application.app-analysis_viewer_back_api_legacy_pro.client_id
+    AZURE_CLIENT_SECRET = ((var.environment != "pro") && (var.environment != "res") && (var.environment != "dem")) ? "00000~ANONYMIZED_SECRET_00000" : "00000~ANONYMIZED_SECRET_00000"
+    AZURE_TENANT_ID     = var.aad_tenant_id
+    # DOCKER_REGISTRY_SERVER_* managed by site_config.application_stack in AzureRM v4
+    DOCKER_ENABLE_CI       = var.docker_enable_ci
+    applink_URL            = "https://${local.appcore_fqdn}/applinkcloud"
+    PDF_URL                = "https://${local.appcore_fqdn}/report/pdf"
+    MONGO_URL              = replace(join("/", [mongodbatlas_advanced_cluster.cluster.connection_strings[0].standard_srv, "modb-${var.Enterprise_product}-${each.value}"]), "mongodb+srv://", "mongodb+srv://${var.mongodb_atlas_dbuser}:${var.secret_mongodb_atlas_dbuser_password}@") # Dec 21st 2022: still required by THIS app service (instead of pulling secret from KV)
+    Enterprise_BASE_PATH   = "/home/workspace/compose_omni/Enterprise"
+    Enterprise_record_PATH = "/records"
+    STORAGE_ACCESS_KEY     = azurerm_storage_account.appcore.primary_access_key
+    STORAGE_ACCOUNT        = azurerm_storage_account.appcore.name
+    STORAGE_DISK           = "fs-${var.Enterprise_product}-${each.value}-${local.instance_environment}"
+    WEBSITES_PORT          = 3002 # this is required for custom containers. To manually configure a custom port, use the EXPOSE instruction in the Dockerfile and the app setting, WEBSITES_PORT, with a port value to bind on the container.
   }
   logs {
     application_logs {

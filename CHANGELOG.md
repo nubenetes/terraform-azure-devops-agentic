@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.0-agentic] - 2026-12-13
+
+**Reviewed & Hardened by**: **Google Antigravity** using **Gemini 4 Carbon** and **Gemini 4 Hydrogen** (CAF-2026 & Azure WAF 2026 Compliance Architecture, **zero AVM modules**).
+
+### Added
+- **Tier 0 CAF-2026 Platform Governance Stack (`Platform-Governance/`)**:
+  - Created custom in-house module `modules/caf_management_groups_module` (`03-management-groups.tf`, `04-policy-assignments.tf`) implementing a 10-node Azure CAF Management Group hierarchy (`Platform`, `Identity`, `Management`, `Connectivity`, `Landing Zones`, `Corp`, `Online`, `Sandbox`, `Decommissioned`), optional subscription associations, and 5 MG-scoped Azure Policy guardrails (with <=24-character assignment names for Azure API compliance).
+  - Added 4 environment `.tfvars` matrices (`{eng,pro}-{developbranch,mainbranch}.tfvars`), Azure DevOps `configuration/*.yml` variable groups, `templates/terraform-{validate,plan,apply,destroy}.yml`, and `01-terraform-provision-platform-governance-pipeline.yml` / `02-terraform-destroy-platform-governance-pipeline.yml`.
+- **Shared-Infra Hub-Spoke & Centralized Private DNS Backbone (`modules/sharedinfra_hub_network_module`)**:
+  - Added regional Hub VNets (`10.100.0.0/22` Europe, `10.101.0.0/22` US), Zero-Trust NSGs, zonal NAT Gateway (`availability_zones[0]`), opt-in Multi-AZ Azure Firewall + Firewall Policy (`enable_azure_firewall = false`), and 6 centralized Private Link DNS zones (`blob`, `dfs`, `vaultcore`, `documents`, `postgres`, `sites`).
+- **Master End-to-End Sequenced Pipelines & Security Gates (`pipelines/`)**:
+  - Created `pipelines/templates/include-caf-waf-security-gates.yml` (`terraform fmt -check`, `terraform test`, `tflint`, `checkov` w/ JUnit publishing, `trivy config`) integrated across all 7 stack `terraform-validate.{yml,yaml}` templates.
+  - Created `pipelines/templates/jobs-provision-terraform-layer.yml`, `pipelines/templates/jobs-destroy-terraform-layer.yml`, and rewrote the 3 master orchestrators (`01-master-caf-waf-provision-sequence-pipeline.yml`, `02-master-caf-waf-destroy-sequence-pipeline.yml`, `03-caf-waf-compliance-audit-pipeline.yml`) with strict 7-stage forward & reverse DAGs, OIDC federation, and zero plaintext `-var secret_*` CLI flags (`env: TF_VAR_secret_*` only).
+- **Native Terraform Test Suites (`tests/caf_waf_compliance.tftest.hcl`)**:
+  - Added offline `mock_provider` plan-mode compliance test suites across `Platform-Governance`, `Shared-Infra`, `AKS`, `App-Catalog`, and `App-Core`.
+- **Vision 2026 Architecture & Pipeline Documentation**:
+  - Added `docs/151-CAF_2026_AND_WAF_COMPLIANCE_ARCHITECTURE.md`, `docs/413-END_TO_END_PIPELINE_SEQUENCE_AND_COMPLIANCE_GATES.md`, root `AGENTS.md`, and `.markdownlint-cli2.yaml`; updated bidirectional navigation links and implemented evidence in `docs/{141,211,311,314,412,421}`.
+
+### Changed & Hardened (Azure WAF 2026 Pillars)
+- **WAF Policy & Edge TLS (`App-Core`, `App-Catalog`)**: Migrated inline App Gateway WAF blocks to dedicated `azurerm_web_application_firewall_policy` (`Prevention` mode, `OWASP Microsoft_DefaultRuleSet 2.1`, `Microsoft_BotManagerRuleSet 1.0`, custom `TRACE`/`TRACK` rule), `AppGwSslPolicy20220101S` (`TLSv1_2` min), Multi-AZ zones `["1","2","3"]`, explicit `GatewayManager` `65200-65535` NSG rule, `snet-pe` `/27`, `snet-webapps` `/27`, and opt-in Private Endpoints (`37-private-endpoints.tf`, `21-private-endpoints.tf`).
+- **Compute, App Service, Storage & Key Vault (`Shared-Infra`, `AKS`, `App-Core`, `App-Catalog`)**: Upgraded default App Service Plans to `P2v3` (`App-Core`) / `P1v3` (`App-Catalog`), enabled `GZRS` in `App-Core` `pro-mainbranch.tfvars`, enabled Blob Versioning + Change Feed + 14-day soft delete, 90-day Key Vault soft-delete retention + production purge protection + optional RBAC (`enable_client_keyvault_rbac`), parameterized Defender tier (`Standard` in `pro`), and enabled AKS Multi-AZ `["1","2","3"]`, `local_account_disabled = true`, Cilium CNI, and optional CNI Overlay (`aks_network_plugin_mode`).
+- **Repository Hygiene**: Removed unnecessary `DOCKER_REGISTRY_SERVER_*` keys inside `azurerm_linux_web_app.app_settings` across `App-Core` (`17-`, `18-`, `19-`, `20-`) and `App-Catalog` (`11-`) caught during `terraform test` (`azurerm` v4 runtime rejection fix).
+
 ## [2.2.1-agentic] - 2026-12-13
 
 ### Changed

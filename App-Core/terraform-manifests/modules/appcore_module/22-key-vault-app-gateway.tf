@@ -7,18 +7,22 @@
 # the retention period has passed. Vault: kv-appcore-agw-pro;location=northeurope" 2022-09-20T16:25:59
 
 resource "azurerm_key_vault" "appcore_keyvault_agw" {
-  name                = "kv-agw-cert-${local.instance_environment}" # "name" may only contain alphanumeric characters and dashes and must be between 3-24 char
-  location            = local.location
-  resource_group_name = azurerm_resource_group.appcore_rg.name
-  tenant_id           = data.azurerm_client_config.current.tenant_id
-  sku_name            = "standard"
-  #soft_delete_retention_days  = 7 # Required by azurerm_application_gateway.appcore_agw - trusted_root_certificate
-  # The ability to turn off soft delete via the Azure Portal has been deprecated.
-  # You can create a new key vault with soft delete off for a limited time using CLI / PowerShell / REST API.
-  # The ability to create a key vault with soft delete disabled will be fully deprecated by the end of the year (2022).
-  # It can be configured to between 7 to 90 days. Once it has been set, it cannot be changed or removed.
-  tags                       = local.tags
-  rbac_authorization_enabled = true
+  name                          = "kv-agw-cert-${local.instance_environment}" # "name" may only contain alphanumeric characters and dashes and must be between 3-24 char
+  location                      = local.location
+  resource_group_name           = azurerm_resource_group.appcore_rg.name
+  tenant_id                     = data.azurerm_client_config.current.tenant_id
+  sku_name                      = "standard"
+  soft_delete_retention_days    = var.vault_soft_delete_retention_days
+  purge_protection_enabled      = local.effective_kv_purge_protection
+  public_network_access_enabled = !var.enable_private_endpoints
+  tags                          = local.tags
+  rbac_authorization_enabled    = true
+
+  network_acls {
+    bypass         = "AzureServices"
+    default_action = var.enable_private_endpoints ? "Deny" : "Allow"
+  }
+
   depends_on = [
     azurerm_resource_group.appcore_rg,
   ]

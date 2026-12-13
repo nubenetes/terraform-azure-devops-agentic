@@ -1,0 +1,77 @@
+# Shared CAF-2026 & Azure WAF 2026 Static Security, Format, and Unit Test Gate Template
+# Included across every stack's templates/terraform-validate.yml (and Master Audit Pipeline)
+
+parameters:
+  - name: workingDirectory
+    type: string
+  - name: runTerraformTest
+    type: boolean
+    default: true
+  - name: failOnSecurityFindings
+    type: boolean
+    default: false
+
+steps:
+  - bash: |
+      set -euo pipefail
+      echo "=== Running Terraform Format Check in ${{ parameters.workingDirectory }} ==="
+      terraform -chdir="${{ parameters.workingDirectory }}" fmt -check -recursive
+    displayName: 'CAF/WAF Gate: Terraform Format Check'
+
+  - bash: |
+      set -euo pipefail
+      if [ -d "${{ parameters.workingDirectory }}/tests" ]; then
+        echo "=== Running Native Terraform Compliance Tests (mock_provider) ==="
+        terraform -chdir="${{ parameters.workingDirectory }}" init -backend=false -input=false
+        terraform -chdir="${{ parameters.workingDirectory }}" test
+      else
+        echo "No native tests/ directory found under ${{ parameters.workingDirectory }}; skipping terraform test."
+      fi
+    displayName: 'CAF/WAF Gate: Native Terraform Test Suite'
+    condition: and(succeeded(), eq('${{ parameters.runTerraformTest }}', 'true'))
+
+  - bash: |
+      set -euo pipefail
+      echo "=== Installing and Running Checkov & Trivy Config Security Scans ==="
+      python3 -m pip install --quiet --upgrade checkov
+      if ! command -v trivy >/dev/null 2>&1; then
+        curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+      fi
+      if ! command -v tflint >/dev/null 2>&1; then
+        curl -s https://raw.githubusercontent.com/terraform-linters/tflint/master/install_linux.sh | bash
+      fi
+
+      mkdir -p "$(Common.TestResultsDirectory)"
+      GATE_MODE="${{ parameters.failOnSecurityFindings }}"
+
+      echo "--- Running TFLint ---"
+      if [ "$GATE_MODE" = "True" ] || [ "$GATE_MODE" = "true" ]; then
+        tflint --chdir="${{ parameters.workingDirectory }}" --recursive
+      else
+        tflint --chdir="${{ parameters.workingDirectory }}" --recursive || echo "##[warning]TFLint reported advisories (non-blocking on develop)"
+      fi
+
+      echo "--- Running Checkov (Terraform Framework) ---"
+      if [ "$GATE_MODE" = "True" ] || [ "$GATE_MODE" = "true" ]; then
+        checkov -d "${{ parameters.workingDirectory }}" --framework terraform --output cli --output junitxml --output-file-path "$(Common.TestResultsDirectory)"
+      else
+        checkov -d "${{ parameters.workingDirectory }}" --framework terraform --output cli --output junitxml --output-file-path "$(Common.TestResultsDirectory)" --soft-fail
+      fi
+
+      echo "--- Running Trivy IaC Config Scan (HIGH,CRITICAL) ---"
+      if [ "$GATE_MODE" = "True" ] || [ "$GATE_MODE" = "true" ]; then
+        trivy config --severity HIGH,CRITICAL --exit-code 1 "${{ parameters.workingDirectory }}"
+      else
+        trivy config --severity HIGH,CRITICAL --exit-code 0 "${{ parameters.workingDirectory }}"
+      fi
+    displayName: 'CAF/WAF Gate: TFLint, Checkov & Trivy Scan'
+
+  - task: PublishTestResults@2
+    displayName: 'Publish Checkov JUnit Compliance Results'
+    condition: succeededOrFailed()
+    inputs:
+      testResultsFormat: 'JUnit'
+      testResultsFiles: '**/results_junitxml.xml'
+      searchFolder: '$(Common.TestResultsDirectory)'
+      mergeTestResults: true
+      testRunTitle: 'CAF-WAF Checkov IaC Scan'

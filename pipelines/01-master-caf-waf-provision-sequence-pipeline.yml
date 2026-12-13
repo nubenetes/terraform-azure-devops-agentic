@@ -1,0 +1,347 @@
+# Master End-to-End CAF-2026 & Azure WAF 2026 Provisioning Sequence Pipeline
+# Orchestrates all 7 architectural domains in strict dependency order with
+# Shift-Left Security Gates (TFLint, Checkov, Trivy, terraform test),
+# OIDC Workload Identity Federation, masked TF_VAR_ secrets, and ManualValidation@0 gates.
+
+trigger: none
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+resources:
+  repositories:
+  - repository: App-Core-Users-YAML
+    type: git
+    endpoint: svccon-appcore-users-yaml
+    name: GitOps/App-Core-Users-YAML
+    ref: main
+  - repository: MongoDB-Bitbucket-Catalog
+    type: bitbucket
+    endpoint: svccon-bitbucket-mongodb-collections
+    name: Enterprise/enterprise_engine_database
+    ref: master
+  - repository: MongoDB-Bitbucket-Core
+    type: bitbucket
+    endpoint: svccon-bitbucket
+    name: Enterprise/enterprise_engine_core_database
+    ref: refs/tags/2.2.2
+
+parameters:
+- name: targetPlatformEnvironment
+  displayName: 'Platform & Compute Tier Environment (Platform-Governance, Shared-Infra, AKS, Day2-ops)'
+  type: string
+  default: 'eng'
+  values:
+  - 'eng'
+  - 'pro'
+- name: targetAppEnvironment
+  displayName: 'Application Tier Environment (App-Catalog, App-Core)'
+  type: string
+  default: 'dev'
+  values:
+  - 'dev'
+  - 'qa'
+  - 'uat'
+  - 'pre'
+  - 'pro'
+- name: deployPlatformGovernance
+  displayName: 'Stage 0: Deploy Platform-Governance (CAF Management Groups & Azure Policy)'
+  type: boolean
+  default: true
+- name: deploySharedInfra
+  displayName: 'Stage 1: Deploy Shared-Infra (Hub VNet, Private DNS, NAT/Firewall, Defender)'
+  type: boolean
+  default: true
+- name: deployAppUsers
+  displayName: 'Stage 2: Deploy App-Users (Entra ID Groups, RBAC & Conditional Access)'
+  type: boolean
+  default: true
+- name: deployAKS
+  displayName: 'Stage 3: Deploy AKS (Multi-AZ Compute Spoke, Cilium eBPF & Workload Identity)'
+  type: boolean
+  default: true
+- name: deployDay2Ops
+  displayName: 'Stage 4: Deploy Day2-ops (Ingress-NGINX, Prometheus, Grafana, Kubecost)'
+  type: boolean
+  default: true
+- name: deployAppCatalog
+  displayName: 'Stage 5: Deploy App-Catalog (Catalog Services, WAF Policy DRS 2.1, MongoDB)'
+  type: boolean
+  default: true
+- name: deployAppCore
+  displayName: 'Stage 6: Deploy App-Core (Core Workloads, WAF Policy DRS 2.1, Backup, Private Link)'
+  type: boolean
+  default: true
+
+variables:
+  TERRAFORM_VERSION: '1.10.5'
+  ARM_USE_OIDC: 'true'
+  RESOURCE_GROUP_NAME_TERRAFORM_STATE: 'rg-azuredevops-pro'
+  STORAGE_ACCOUNT_NAME: 'sttfstateenterprisepro'
+  CONTAINER_NAME: 'citfstatefilespro'
+  SERVICE_CONNECTION_NAME_TFSTATE: 'svccon-sharedinfra-devops'
+  ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
+    GIT_BRANCH: 'main'
+  ${{ else }}:
+    GIT_BRANCH: 'develop'
+
+stages:
+################################################################################
+# STAGE 0: Platform Governance (CAF Management Groups & Azure Policy)
+################################################################################
+- stage: Stage0_PlatformGovernance
+  displayName: '0. Platform-Governance (CAF MG & Policy)'
+  condition: eq('${{ parameters.deployPlatformGovernance }}', 'true')
+  variables:
+  - group: DevOps-aks
+  - template: ../Platform-Governance/configuration/developbranch-service-connections.yml
+  - ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
+    - template: ../Platform-Governance/configuration/mainbranch-service-connections.yml
+  - ${{ if eq(parameters.targetPlatformEnvironment, 'pro') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_PRO)
+  - ${{ else }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_ENG)
+  jobs:
+  - template: templates/jobs-provision-terraform-layer.yml
+    parameters:
+      layerKey: 'platform_governance'
+      displayLabel: 'Platform-Governance'
+      workingDirectory: '$(System.DefaultWorkingDirectory)/Platform-Governance/terraform-manifests'
+      tfstateKey: 'platform-governance-$(GIT_BRANCH)branch-${{ parameters.targetPlatformEnvironment }}.tfstate'
+      serviceConnectionName: $(STAGE_SERVICE_CONNECTION)
+      serviceConnectionTfstate: $(SERVICE_CONNECTION_NAME_TFSTATE)
+      targetEnvironment: '${{ parameters.targetPlatformEnvironment }}'
+      planCommandOptions: '-refresh=false -var environment=${{ parameters.targetPlatformEnvironment }} -var gitbranch=$(GIT_BRANCH) -var-file="${{ parameters.targetPlatformEnvironment }}-$(GIT_BRANCH)branch.tfvars"'
+      runTerraformTest: true
+
+################################################################################
+# STAGE 1: Shared-Infra (Hub VNet, Private DNS, NAT/Firewall, Defender)
+################################################################################
+- stage: Stage1_SharedInfra
+  displayName: '1. Shared-Infra (Hub Network, DNS & Defender)'
+  dependsOn: Stage0_PlatformGovernance
+  condition: and(in(dependencies.Stage0_PlatformGovernance.result, 'Succeeded', 'Skipped'), eq('${{ parameters.deploySharedInfra }}', 'true'))
+  variables:
+  - group: DevOps-aks
+  - template: ../Shared-Infra/configuration/developbranch-service-connections.yml
+  - ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
+    - template: ../Shared-Infra/configuration/mainbranch-service-connections.yml
+  - ${{ if eq(parameters.targetPlatformEnvironment, 'pro') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_PRO)
+  - ${{ else }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_ENG)
+  jobs:
+  - template: templates/jobs-provision-terraform-layer.yml
+    parameters:
+      layerKey: 'shared_infra'
+      displayLabel: 'Shared-Infra'
+      workingDirectory: '$(System.DefaultWorkingDirectory)/Shared-Infra/terraform-manifests'
+      tfstateKey: 'sharedinfra-$(GIT_BRANCH)branch-${{ parameters.targetPlatformEnvironment }}.tfstate'
+      serviceConnectionName: $(STAGE_SERVICE_CONNECTION)
+      serviceConnectionTfstate: $(SERVICE_CONNECTION_NAME_TFSTATE)
+      targetEnvironment: '${{ parameters.targetPlatformEnvironment }}'
+      planCommandOptions: '-refresh=false -var environment=${{ parameters.targetPlatformEnvironment }} -var gitbranch=$(GIT_BRANCH) -var-file="${{ parameters.targetPlatformEnvironment }}-$(GIT_BRANCH)branch.tfvars"'
+      runTerraformTest: true
+
+################################################################################
+# STAGE 2: App-Users (Entra ID Groups, RBAC & Conditional Access Policies)
+################################################################################
+- stage: Stage2_AppUsers
+  displayName: '2. App-Users (Entra ID & Conditional Access)'
+  dependsOn: Stage1_SharedInfra
+  condition: and(in(dependencies.Stage1_SharedInfra.result, 'Succeeded', 'Skipped'), eq('${{ parameters.deployAppUsers }}', 'true'))
+  variables:
+  - group: DevOps-aks
+  - template: ../App-Users/configuration/developbranch-service-connections.yaml
+  - ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
+    - template: ../App-Users/configuration/mainbranch-service-connections.yaml
+  - ${{ if eq(parameters.targetPlatformEnvironment, 'pro') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_PRO)
+  - ${{ else }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_DEV)
+  jobs:
+  - template: templates/jobs-provision-terraform-layer.yml
+    parameters:
+      layerKey: 'app_users'
+      displayLabel: 'App-Users'
+      workingDirectory: '$(System.DefaultWorkingDirectory)/App-Users/terraform-manifests'
+      tfstateKey: 'appcore-users-$(GIT_BRANCH)branch-${{ parameters.targetPlatformEnvironment }}.tfstate'
+      serviceConnectionName: $(STAGE_SERVICE_CONNECTION)
+      serviceConnectionTfstate: $(SERVICE_CONNECTION_NAME_TFSTATE)
+      targetEnvironment: '${{ parameters.targetPlatformEnvironment }}'
+      planCommandOptions: '-refresh=false -var gitbranch=$(GIT_BRANCH)'
+      runTerraformTest: false
+      checkoutAppUsersYaml: ${{ eq(variables['Build.SourceBranchName'], 'main') }}
+      envVars:
+        TF_VAR_secret_default_password_internal_users: '$(appcore-default-password-internal-users)'
+        TF_VAR_secret_default_password_external_users: '$(appcore-default-password-external-users)'
+
+################################################################################
+# STAGE 3: AKS Compute Spoke (Multi-AZ, Cilium eBPF, Workload Identity)
+################################################################################
+- stage: Stage3_AKS
+  displayName: '3. AKS (Multi-AZ Compute & Cilium eBPF)'
+  dependsOn:
+  - Stage1_SharedInfra
+  - Stage2_AppUsers
+  condition: and(in(dependencies.Stage1_SharedInfra.result, 'Succeeded', 'Skipped'), in(dependencies.Stage2_AppUsers.result, 'Succeeded', 'Skipped'), eq('${{ parameters.deployAKS }}', 'true'))
+  variables:
+  - group: DevOps-aks
+  - template: ../AKS/configuration/developbranch-service-connections.yml
+  - ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
+    - template: ../AKS/configuration/mainbranch-service-connections.yml
+  - ${{ if eq(parameters.targetPlatformEnvironment, 'pro') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_PRO)
+  - ${{ else }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_ENG)
+  jobs:
+  - template: templates/jobs-provision-terraform-layer.yml
+    parameters:
+      layerKey: 'aks'
+      displayLabel: 'AKS Compute'
+      workingDirectory: '$(System.DefaultWorkingDirectory)/AKS/terraform-manifests'
+      tfstateKey: 'aks-$(GIT_BRANCH)branch-${{ parameters.targetPlatformEnvironment }}.tfstate'
+      serviceConnectionName: $(STAGE_SERVICE_CONNECTION)
+      serviceConnectionTfstate: $(SERVICE_CONNECTION_NAME_TFSTATE)
+      targetEnvironment: '${{ parameters.targetPlatformEnvironment }}'
+      planCommandOptions: '-refresh=false -var environment=${{ parameters.targetPlatformEnvironment }} -var gitbranch=$(GIT_BRANCH) -var-file="${{ parameters.targetPlatformEnvironment }}-$(GIT_BRANCH)branch.tfvars"'
+      runTerraformTest: true
+
+################################################################################
+# STAGE 4: Day2-ops (Observability, Ingress-NGINX, Prometheus, Grafana)
+################################################################################
+- stage: Stage4_Day2Ops
+  displayName: '4. Day2-ops (Observability & K8s Platform)'
+  dependsOn: Stage3_AKS
+  condition: and(in(dependencies.Stage3_AKS.result, 'Succeeded', 'Skipped'), eq('${{ parameters.deployDay2Ops }}', 'true'))
+  variables:
+  - group: DevOps-aks
+  - template: ../Day2-ops/configuration/developbranch-service-connections.yml
+  - ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
+    - template: ../Day2-ops/configuration/mainbranch-service-connections.yml
+  - ${{ if eq(parameters.targetPlatformEnvironment, 'pro') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_PRO)
+  - ${{ else }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_ENG)
+  jobs:
+  - template: templates/jobs-provision-terraform-layer.yml
+    parameters:
+      layerKey: 'day2_ops'
+      displayLabel: 'Day2-ops'
+      workingDirectory: '$(System.DefaultWorkingDirectory)/Day2-ops/terraform-manifests'
+      tfstateKey: 'day2ops-$(GIT_BRANCH)branch-${{ parameters.targetPlatformEnvironment }}.tfstate'
+      serviceConnectionName: $(STAGE_SERVICE_CONNECTION)
+      serviceConnectionTfstate: $(SERVICE_CONNECTION_NAME_TFSTATE)
+      targetEnvironment: '${{ parameters.targetPlatformEnvironment }}'
+      planCommandOptions: '-refresh=false -var environment=${{ parameters.targetPlatformEnvironment }} -var gitbranch=$(GIT_BRANCH) -var-file="${{ parameters.targetPlatformEnvironment }}-$(GIT_BRANCH)branch.tfvars"'
+      runTerraformTest: false
+
+################################################################################
+# STAGE 5: App-Catalog (Service Registry, WAF v2 Policy, MongoDB Atlas)
+################################################################################
+- stage: Stage5_AppCatalog
+  displayName: '5. App-Catalog (WAF v2 DRS 2.1 & Catalog)'
+  dependsOn:
+  - Stage2_AppUsers
+  - Stage4_Day2Ops
+  condition: and(in(dependencies.Stage2_AppUsers.result, 'Succeeded', 'Skipped'), in(dependencies.Stage4_Day2Ops.result, 'Succeeded', 'Skipped'), eq('${{ parameters.deployAppCatalog }}', 'true'))
+  variables:
+  - group: DevOps-aks
+  - template: ../App-Catalog/configuration/developbranch-service-connections.yml
+  - ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
+    - template: ../App-Catalog/configuration/mainbranch-service-connections.yml
+  - ${{ if eq(parameters.targetAppEnvironment, 'pro') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_PRO)
+  - ${{ elseif eq(parameters.targetAppEnvironment, 'pre') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_PRE)
+  - ${{ elseif eq(parameters.targetAppEnvironment, 'uat') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_UAT)
+  - ${{ elseif eq(parameters.targetAppEnvironment, 'qa') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_QA)
+  - ${{ else }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_DEV)
+  jobs:
+  - template: templates/jobs-provision-terraform-layer.yml
+    parameters:
+      layerKey: 'app_catalog'
+      displayLabel: 'App-Catalog'
+      workingDirectory: '$(System.DefaultWorkingDirectory)/App-Catalog/terraform-manifests'
+      tfstateKey: 'appanalysis-$(GIT_BRANCH)branch-${{ parameters.targetAppEnvironment }}.tfstate'
+      serviceConnectionName: $(STAGE_SERVICE_CONNECTION)
+      serviceConnectionTfstate: $(SERVICE_CONNECTION_NAME_TFSTATE)
+      targetEnvironment: '${{ parameters.targetAppEnvironment }}'
+      planCommandOptions: '-refresh=false -var environment=${{ parameters.targetAppEnvironment }} -var gitbranch=$(GIT_BRANCH) -var-file="${{ parameters.targetAppEnvironment }}-$(GIT_BRANCH)branch.tfvars"'
+      runTerraformTest: true
+      envVars:
+        TF_VAR_secret_docker_registry_server_password: '$(docker-registry-server-password)'
+        TF_VAR_secret_app_analysis_config_key: '$(app-analysis-config-key)'
+        TF_VAR_secret_mongodb_atlas_public_key: '$(mongodb-atlas-public-key)'
+        TF_VAR_secret_mongodb_atlas_private_key: '$(mongodb-atlas-private-key)'
+        TF_VAR_secret_mongodb_atlas_dbadmin_password: '$(mongodb-atlas-dbadmin-password)'
+        TF_VAR_secret_mongodb_atlas_dbuser_password: '$(mongodb-atlas-dbuser-password)'
+
+################################################################################
+# STAGE 6: App-Core (Core Workloads, WAF v2 DRS 2.1, Key Vault, Backup)
+################################################################################
+- stage: Stage6_AppCore
+  displayName: '6. App-Core (Workloads, WAF v2 & Private Link)'
+  dependsOn:
+  - Stage2_AppUsers
+  - Stage4_Day2Ops
+  - Stage5_AppCatalog
+  condition: and(in(dependencies.Stage2_AppUsers.result, 'Succeeded', 'Skipped'), in(dependencies.Stage4_Day2Ops.result, 'Succeeded', 'Skipped'), in(dependencies.Stage5_AppCatalog.result, 'Succeeded', 'Skipped'), eq('${{ parameters.deployAppCore }}', 'true'))
+  variables:
+  - group: DevOps-aks
+  - template: ../App-Core/configuration/developbranch-service-connections.yml
+  - ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
+    - template: ../App-Core/configuration/mainbranch-service-connections.yml
+  - ${{ if eq(parameters.targetAppEnvironment, 'pro') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_PRO)
+  - ${{ elseif eq(parameters.targetAppEnvironment, 'pre') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_PRE)
+  - ${{ elseif eq(parameters.targetAppEnvironment, 'uat') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_UAT)
+  - ${{ elseif eq(parameters.targetAppEnvironment, 'qa') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_QA)
+  - ${{ else }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_DEV)
+  jobs:
+  - template: templates/jobs-provision-terraform-layer.yml
+    parameters:
+      layerKey: 'app_core'
+      displayLabel: 'App-Core'
+      workingDirectory: '$(System.DefaultWorkingDirectory)/App-Core/terraform-manifests'
+      tfstateKey: 'appcore-$(GIT_BRANCH)branch-${{ parameters.targetAppEnvironment }}.tfstate'
+      serviceConnectionName: $(STAGE_SERVICE_CONNECTION)
+      serviceConnectionTfstate: $(SERVICE_CONNECTION_NAME_TFSTATE)
+      targetEnvironment: '${{ parameters.targetAppEnvironment }}'
+      planCommandOptions: '-refresh=false -var environment=${{ parameters.targetAppEnvironment }} -var gitbranch=$(GIT_BRANCH) -var-file="${{ parameters.targetAppEnvironment }}-$(GIT_BRANCH)branch.tfvars"'
+      runTerraformTest: true
+      envVars:
+        TF_VAR_secret_docker_registry_server_password: '$(docker-registry-server-password)'
+        TF_VAR_secret_mongodb_atlas_public_key: '$(mongodb-atlas-public-key)'
+        TF_VAR_secret_mongodb_atlas_private_key: '$(mongodb-atlas-private-key)'
+        TF_VAR_secret_mongodb_atlas_dbadmin_password: '$(mongodb-atlas-dbadmin-password)'
+        TF_VAR_secret_mongodb_atlas_dbuser_password: '$(mongodb-atlas-dbuser-password)'
+        TF_VAR_secret_applink_azure_devops_endpoint_pat: '$(applink-azure-devops-endpoint-pat)'
+        TF_VAR_secret_applink_cloud_email_apikey: '$(applink-cloud-email-apikey)'

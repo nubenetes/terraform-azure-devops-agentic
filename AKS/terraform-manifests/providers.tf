@@ -63,7 +63,7 @@ provider "azurerm" {
   resource_provider_registrations = "none"
   features {
     key_vault {
-      purge_soft_delete_on_destroy = true
+      purge_soft_delete_on_destroy = var.purge_soft_delete_on_destroy
     }
     # resource_group behavior managed via AzureRM v4 lifecycle rules
   }
@@ -78,7 +78,7 @@ provider "azurerm" {
   resource_provider_registrations = "none"
   features {
     key_vault {
-      purge_soft_delete_on_destroy = true
+      purge_soft_delete_on_destroy = var.purge_soft_delete_on_destroy
     }
     # resource_group behavior managed via AzureRM v4 lifecycle rules
   }

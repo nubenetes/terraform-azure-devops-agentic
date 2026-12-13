@@ -1,0 +1,157 @@
+# Reusable Azure DevOps Multi-Job Provisioning Template for Any CAF-2026 Layer
+# Implements Shift-Left Validate + Security Gates -> Init & Plan -> ManualValidation@0 -> Init & Apply
+# Uses strictly valid Azure DevOps expression syntax, OIDC, and TF_VAR_ environment variables.
+
+parameters:
+- name: layerKey
+  type: string
+- name: displayLabel
+  type: string
+- name: workingDirectory
+  type: string
+- name: tfstateKey
+  type: string
+- name: serviceConnectionName
+  type: string
+- name: serviceConnectionTfstate
+  type: string
+- name: targetEnvironment
+  type: string
+- name: planCommandOptions
+  type: string
+- name: runTerraformTest
+  type: boolean
+  default: true
+- name: checkoutAppUsersYaml
+  type: boolean
+  default: false
+- name: envVars
+  type: object
+  default: {}
+
+jobs:
+- job: Validate_${{ parameters.layerKey }}
+  displayName: 'Validate & Security Gates (${{ parameters.displayLabel }})'
+  steps:
+  - checkout: self
+    clean: true
+  - ${{ if eq(parameters.checkoutAppUsersYaml, true) }}:
+    - checkout: App-Core-Users-YAML
+      clean: true
+  - task: TerraformInstaller@1
+    displayName: 'Install Terraform'
+    inputs:
+      terraformVersion: $(TERRAFORM_VERSION)
+  - task: TerraformTaskV4@4
+    displayName: 'Terraform Init & Validate'
+    inputs:
+      provider: 'azurerm'
+      command: 'init'
+      backendServiceArm: ${{ parameters.serviceConnectionTfstate }}
+      backendAzureRmResourceGroupName: $(RESOURCE_GROUP_NAME_TERRAFORM_STATE)
+      backendAzureRmStorageAccountName: $(STORAGE_ACCOUNT_NAME)
+      backendAzureRmContainerName: $(CONTAINER_NAME)
+      backendAzureRmKey: ${{ parameters.tfstateKey }}
+      workingDirectory: ${{ parameters.workingDirectory }}
+  - task: TerraformTaskV4@4
+    displayName: 'Terraform Validate'
+    inputs:
+      provider: 'azurerm'
+      command: 'validate'
+      workingDirectory: ${{ parameters.workingDirectory }}
+  - template: include-caf-waf-security-gates.yml
+    parameters:
+      workingDirectory: ${{ parameters.workingDirectory }}
+      runTerraformTest: ${{ parameters.runTerraformTest }}
+      failOnSecurityFindings: ${{ eq(variables['Build.SourceBranchName'], 'main') }}
+
+- job: Plan_${{ parameters.layerKey }}
+  displayName: 'Speculative Plan (${{ parameters.displayLabel }})'
+  dependsOn: Validate_${{ parameters.layerKey }}
+  steps:
+  - checkout: self
+  - task: TerraformInstaller@1
+    displayName: 'Install Terraform'
+    inputs:
+      terraformVersion: $(TERRAFORM_VERSION)
+  - task: TerraformTaskV4@4
+    displayName: 'Terraform Init (Plan)'
+    inputs:
+      provider: 'azurerm'
+      command: 'init'
+      backendServiceArm: ${{ parameters.serviceConnectionTfstate }}
+      backendAzureRmResourceGroupName: $(RESOURCE_GROUP_NAME_TERRAFORM_STATE)
+      backendAzureRmStorageAccountName: $(STORAGE_ACCOUNT_NAME)
+      backendAzureRmContainerName: $(CONTAINER_NAME)
+      backendAzureRmKey: ${{ parameters.tfstateKey }}
+      workingDirectory: ${{ parameters.workingDirectory }}
+  - task: TerraformTaskV4@4
+    displayName: 'Terraform Plan (${{ parameters.displayLabel }})'
+    inputs:
+      provider: 'azurerm'
+      command: 'plan'
+      workingDirectory: ${{ parameters.workingDirectory }}
+      environmentServiceNameAzureRM: ${{ parameters.serviceConnectionName }}
+      commandOptions: '${{ parameters.planCommandOptions }} -out=$(Build.ArtifactStagingDirectory)/${{ parameters.layerKey }}.tfplan'
+    env:
+      ${{ each pair in parameters.envVars }}:
+        ${{ pair.key }}: ${{ pair.value }}
+  - task: PublishPipelineArtifact@1
+    displayName: 'Publish Plan Artifact (${{ parameters.layerKey }})'
+    inputs:
+      targetPath: $(Build.ArtifactStagingDirectory)
+      artifactName: 'plan-${{ parameters.layerKey }}'
+
+- job: Approve_${{ parameters.layerKey }}
+  displayName: 'Governance Gate (${{ parameters.displayLabel }})'
+  dependsOn: Plan_${{ parameters.layerKey }}
+  pool: server
+  timeoutInMinutes: 1440
+  steps:
+  - task: ManualValidation@0
+    condition: or(eq(variables['Build.SourceBranchName'], 'main'), eq('${{ parameters.targetEnvironment }}', 'pro'))
+    inputs:
+      notifyUsers: 'cloud-admin@example.com'
+      instructions: 'Review the speculative Terraform plan artifact plan-${{ parameters.layerKey }} for ${{ parameters.displayLabel }} before approving apply.'
+      onTimeout: 'reject'
+
+- deployment: Apply_${{ parameters.layerKey }}
+  displayName: 'Apply Infrastructure (${{ parameters.displayLabel }})'
+  dependsOn: Approve_${{ parameters.layerKey }}
+  environment: ${{ parameters.targetEnvironment }}
+  strategy:
+    runOnce:
+      deploy:
+        steps:
+        - checkout: self
+        - task: DownloadPipelineArtifact@2
+          displayName: 'Download Speculative Plan'
+          inputs:
+            artifact: 'plan-${{ parameters.layerKey }}'
+            path: $(Pipeline.Workspace)/downloaded-plan-${{ parameters.layerKey }}
+        - task: TerraformInstaller@1
+          displayName: 'Install Terraform'
+          inputs:
+            terraformVersion: $(TERRAFORM_VERSION)
+        - task: TerraformTaskV4@4
+          displayName: 'Terraform Init (Apply)'
+          inputs:
+            provider: 'azurerm'
+            command: 'init'
+            backendServiceArm: ${{ parameters.serviceConnectionTfstate }}
+            backendAzureRmResourceGroupName: $(RESOURCE_GROUP_NAME_TERRAFORM_STATE)
+            backendAzureRmStorageAccountName: $(STORAGE_ACCOUNT_NAME)
+            backendAzureRmContainerName: $(CONTAINER_NAME)
+            backendAzureRmKey: ${{ parameters.tfstateKey }}
+            workingDirectory: ${{ parameters.workingDirectory }}
+        - task: TerraformTaskV4@4
+          displayName: 'Terraform Apply (${{ parameters.displayLabel }})'
+          inputs:
+            provider: 'azurerm'
+            command: 'apply'
+            workingDirectory: ${{ parameters.workingDirectory }}
+            commandOptions: '$(Pipeline.Workspace)/downloaded-plan-${{ parameters.layerKey }}/${{ parameters.layerKey }}.tfplan'
+            environmentServiceNameAzureRM: ${{ parameters.serviceConnectionName }}
+          env:
+            ${{ each pair in parameters.envVars }}:
+              ${{ pair.key }}: ${{ pair.value }}

@@ -1,4 +1,4 @@
-[⬅️ Previous: 131. Internal Developer Platform](131-INTERNAL_DEVELOPER_PLATFORM.md) | [🏠 Home](../README.md) | [➡️ Next: 211. Module Design Patterns](211-TERRAFORM_MODULE_DESIGN_PATTERNS.md)
+[⬅️ Previous: 131. Internal Developer Platform](131-INTERNAL_DEVELOPER_PLATFORM.md) | [🏠 Home](../README.md) | [➡️ Next: 151. CAF and Azure WAF Compliance](151-CAF_2026_AND_WAF_COMPLIANCE_ARCHITECTURE.md)
 
 ---
 
@@ -112,7 +112,7 @@ For security-hardened clusters, the AKS API Server uses **Authorized IP Ranges**
 
 ---
 
-[⬅️ Previous: 131. Internal Developer Platform](131-INTERNAL_DEVELOPER_PLATFORM.md) | [🏠 Home](../README.md) | [➡️ Next: 211. Module Design Patterns](211-TERRAFORM_MODULE_DESIGN_PATTERNS.md)
+[⬅️ Previous: 131. Internal Developer Platform](131-INTERNAL_DEVELOPER_PLATFORM.md) | [🏠 Home](../README.md) | [➡️ Next: 151. CAF and Azure WAF Compliance](151-CAF_2026_AND_WAF_COMPLIANCE_ARCHITECTURE.md)
 
 ---
 

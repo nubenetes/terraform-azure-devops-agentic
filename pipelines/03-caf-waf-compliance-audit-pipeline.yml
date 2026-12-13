@@ -1,0 +1,89 @@
+# Continuous CAF-2026 & Azure WAF 2026 Non-Mutating Compliance Audit Pipeline
+# Validates all 9 Terraform root configurations, executes all 5 native terraform test
+# suites, runs TFLint/Checkov/Trivy, and verifies Mermaid diagram integrity.
+
+trigger:
+  branches:
+    include:
+    - develop
+    - main
+
+pr:
+  branches:
+    include:
+    - develop
+    - main
+
+schedules:
+- cron: '0 3 * * 1-5'
+  displayName: 'Nightly CAF-2026 & WAF-2026 Compliance Audit'
+  branches:
+    include:
+    - develop
+    - main
+  always: true
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  TERRAFORM_VERSION: '1.10.5'
+
+stages:
+- stage: AuditAllRoots
+  displayName: 'Shift-Left CAF/WAF 2026 Compliance Matrix'
+  jobs:
+  - job: ValidateAndScanAllRoots
+    displayName: 'Validate 9 TF Roots & Security Scan'
+    strategy:
+      matrix:
+        PlatformGovernance:
+          ROOT_DIR: 'Platform-Governance/terraform-manifests'
+          HAS_TESTS: 'true'
+        SharedInfra:
+          ROOT_DIR: 'Shared-Infra/terraform-manifests'
+          HAS_TESTS: 'true'
+        AppUsers:
+          ROOT_DIR: 'App-Users/terraform-manifests'
+          HAS_TESTS: 'false'
+        AKS:
+          ROOT_DIR: 'AKS/terraform-manifests'
+          HAS_TESTS: 'true'
+        Day2Ops:
+          ROOT_DIR: 'Day2-ops/terraform-manifests'
+          HAS_TESTS: 'false'
+        AppCatalog:
+          ROOT_DIR: 'App-Catalog/terraform-manifests'
+          HAS_TESTS: 'true'
+        AppCore:
+          ROOT_DIR: 'App-Core/terraform-manifests'
+          HAS_TESTS: 'true'
+        AppCoreCosmosPoc:
+          ROOT_DIR: 'App-Core/poc-cosmosdb-mongo/terraform-manifests'
+          HAS_TESTS: 'false'
+        AppCoreSandbox:
+          ROOT_DIR: 'App-Core/terraform-sandbox'
+          HAS_TESTS: 'false'
+    steps:
+    - task: TerraformInstaller@1
+      displayName: 'Install Terraform'
+      inputs:
+        terraformVersion: $(TERRAFORM_VERSION)
+    - bash: |
+        set -euo pipefail
+        terraform -chdir="$(ROOT_DIR)" init -backend=false -input=false
+        terraform -chdir="$(ROOT_DIR)" validate
+      displayName: 'Offline Init & Validate'
+    - template: templates/include-caf-waf-security-gates.yml
+      parameters:
+        workingDirectory: '$(System.DefaultWorkingDirectory)/$(ROOT_DIR)'
+        runTerraformTest: true
+        failOnSecurityFindings: ${{ eq(variables['Build.SourceBranchName'], 'main') }}
+
+  - job: DocumentationIntegrity
+    displayName: 'Mermaid & Documentation Governance Check'
+    steps:
+    - bash: |
+        set -euo pipefail
+        python3 scripts/validate_mermaid.py
+      displayName: 'Validate All Mermaid Diagrams'

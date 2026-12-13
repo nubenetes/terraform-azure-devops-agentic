@@ -23,15 +23,13 @@ resource "azurerm_subscription_policy_assignment" "asb_assignment" {
 #########################
 
 resource "azurerm_security_center_subscription_pricing" "mdc_arm" {
-  #tier          = "Standard"
-  tier          = "Free"
+  tier          = local.effective_defender_tier
   resource_type = "Arm"
-  subplan       = "PerTransaction"
+  subplan       = local.effective_defender_tier == "Standard" ? "PerTransaction" : null
 }
 
 resource "azurerm_security_center_subscription_pricing" "mdc_appservices" {
-  #tier          = "Standard"
-  tier          = "Free"
+  tier          = local.effective_defender_tier
   resource_type = "AppServices"
 }
 
@@ -43,22 +41,19 @@ removed {
 }
 
 resource "azurerm_security_center_subscription_pricing" "mdc_keyvaults" {
-  #tier          = "Standard"
-  tier          = "Free"
+  tier          = local.effective_defender_tier
   resource_type = "KeyVaults"
-  subplan       = "PerKeyVault"
+  subplan       = local.effective_defender_tier == "Standard" ? "PerKeyVault" : null
 }
 
 resource "azurerm_security_center_subscription_pricing" "mdc_storageaccounts" {
-  #tier          = "Standard"
-  tier          = "Free"
+  tier          = local.effective_defender_tier
   resource_type = "StorageAccounts"
-  subplan       = "DefenderForStorageV2"
+  subplan       = local.effective_defender_tier == "Standard" ? "DefenderForStorageV2" : null
 }
 
 resource "azurerm_security_center_subscription_pricing" "mdc_containers" {
-  #tier          = "Standard"
-  tier          = "Free"
+  tier          = local.effective_defender_tier
   resource_type = "Containers"
 }
 

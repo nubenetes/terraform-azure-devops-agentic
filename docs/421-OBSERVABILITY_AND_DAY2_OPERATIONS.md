@@ -1,4 +1,4 @@
-[⬅️ Previous: 412. Pipeline Security and Governance](412-AZURE_DEVOPS_PIPELINE_SECURITY_AND_GOVERNANCE.md) | [🏠 Home](../README.md) | [➡️ Next: 811. DR and BCP Arch Analysis](811-DR_BCP_ARCH_ANALYSIS.md)
+[⬅️ Previous: 413. Pipeline Sequence and Gates](413-END_TO_END_PIPELINE_SEQUENCE_AND_COMPLIANCE_GATES.md) | [🏠 Home](../README.md) | [➡️ Next: 811. DR and BCP Arch Analysis](811-DR_BCP_ARCH_ANALYSIS.md)
 
 ---
 
@@ -143,7 +143,7 @@ The platform utilizes **Nginx Ingress Controller** for L7 traffic management wit
 
 ---
 
-[⬅️ Previous: 412. Pipeline Security and Governance](412-AZURE_DEVOPS_PIPELINE_SECURITY_AND_GOVERNANCE.md) | [🏠 Home](../README.md) | [➡️ Next: 811. DR and BCP Arch Analysis](811-DR_BCP_ARCH_ANALYSIS.md)
+[⬅️ Previous: 413. Pipeline Sequence and Gates](413-END_TO_END_PIPELINE_SEQUENCE_AND_COMPLIANCE_GATES.md) | [🏠 Home](../README.md) | [➡️ Next: 811. DR and BCP Arch Analysis](811-DR_BCP_ARCH_ANALYSIS.md)
 
 ---
 

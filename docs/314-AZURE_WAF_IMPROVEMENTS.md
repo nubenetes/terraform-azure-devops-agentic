@@ -6,7 +6,7 @@
 
 ---
 
-##  Table of Contents
+## 📑 Table of Contents
 
 - [1. Unified Defense-in-Depth and Intelligent Perimeter Protection](#1-unified-defense-in-depth-and-intelligent-perimeter-protection)
 - [2. Current State Analysis (Legacy 2024)](#2-current-state-analysis-legacy-2024)
@@ -30,11 +30,11 @@ This document redefines the perimeter security strategy for the repository's Clo
 
 Currently, the web security implementation is based on an *inline* configuration within the Application Gateway resource.
 
-*   **Code Evidence:** [`App-Core/terraform-manifests/modules/appcore_module/21-app-gateway.tf`](../App-Core/terraform-manifests/modules/appcore_module/21-app-gateway.tf#L104-L109)
-*   **Limitations:** 
-    *   Use of embedded `waf_configuration` (makes policy reuse difficult).
-    *   `Detection` mode (only detection, no active mitigation).
-    *   Dependency on OWASP 3.2 (superseded by DRS 2.1).
+*   **Code Evidence:** [`App-Core/terraform-manifests/modules/appcore_module/21-app-gateway.tf`](../App-Core/terraform-manifests/modules/appcore_module/21-app-gateway.tf) and [`App-Catalog/terraform-manifests/modules/appanalysis_module/12-app-gateway.tf`](../App-Catalog/terraform-manifests/modules/appanalysis_module/12-app-gateway.tf)
+*   **Modernized Implementation (Completed):**
+    *   Legacy inline `waf_configuration` has been replaced by standalone `azurerm_web_application_firewall_policy` resources (`appcore_waf_policy` and `App-Catalog_waf_policy`) attached via `firewall_policy_id`.
+    *   Active `Prevention` mode with **`Microsoft_DefaultRuleSet` 2.1**, **`Microsoft_BotManagerRuleSet` 1.0**, and custom HTTP method filtering (`TRACE`/`TRACK`).
+    *   Enforced `AppGwSslPolicy20220101S` TLS baseline, Multi-AZ distribution (`zones = ["1", "2", "3"]`), and explicit Application Gateway `GatewayManager` (`65200-65535`) NSG rules.
 
 In 2026, security does not reside at a single point but in orchestrated layers. We implement a combination of **Azure Front Door (Global Edge)** and **Application Gateway v2 (Regional WAF)**.
 
@@ -107,13 +107,13 @@ Following the [Architecture Strategy 2026](./111-ARCHITECTURE_2026.md#2-hub-spok
 
 ## 4. Implementation and Evidence Matrix
 
-| Technical Improvement | Current State | 2026 Objective | Code Reference |
+| Technical Improvement | Legacy Baseline | Implemented Standard | Code Reference |
 | :--- | :--- | :--- | :--- |
-| **WAF Tier** | WAF_v2 (Inline) | WAF Policy (Decoupled) | [`21-app-gateway.tf:104`](../App-Core/terraform-manifests/modules/appcore_module/21-app-gateway.tf#L104) |
-| **Operating Mode** | Detection | Prevention (Mitigation) | [`21-app-gateway.tf:106`](../App-Core/terraform-manifests/modules/appcore_module/21-app-gateway.tf#L106) |
-| **OWASP Rules** | CRS 3.2 | DRS 2.1 (Microsoft) | [`21-app-gateway.tf:108`](../App-Core/terraform-manifests/modules/appcore_module/21-app-gateway.tf#L108) |
-| **Backends** | Public FQDN | Private Link / Endpoints | [`21-app-gateway.tf:132`](../App-Core/terraform-manifests/modules/appcore_module/21-app-gateway.tf#L132) |
-| **TLS** | 1.2 (Variable) | 1.3 Mandatory | [`21-app-gateway.tf:125`](../App-Core/terraform-manifests/modules/appcore_module/21-app-gateway.tf#L125) |
+| **WAF Policy Tier** | Inline `waf_configuration` | Decoupled `azurerm_web_application_firewall_policy` | [`21-app-gateway.tf`](../App-Core/terraform-manifests/modules/appcore_module/21-app-gateway.tf) |
+| **Operating Mode** | Detection | Prevention (`var.waf_policy_mode`) | [`21-app-gateway.tf`](../App-Core/terraform-manifests/modules/appcore_module/21-app-gateway.tf) |
+| **Managed Rulesets** | OWASP 3.2 | `Microsoft_DefaultRuleSet 2.1` and `BotManagerRuleSet 1.0` | [`12-app-gateway.tf`](../App-Catalog/terraform-manifests/modules/appanalysis_module/12-app-gateway.tf) |
+| **Availability and TLS** | Single zone / Legacy TLS | Multi-AZ `["1", "2", "3"]` and `AppGwSslPolicy20220101S` | [`05-vnet.tf`](../App-Core/terraform-manifests/modules/appcore_module/05-vnet.tf) |
+| **Private Backends** | Public only | Opt-in Private Endpoints (`enable_private_endpoints`) | [`37-private-endpoints.tf`](../App-Core/terraform-manifests/modules/appcore_module/37-private-endpoints.tf) |
 
 ## 5. Observability and Security Operations (SecOps)
 
@@ -138,9 +138,9 @@ AzureDiagnostics
 ## 7. Validated Reference Library (Official and Community)
 
 - **[Microsoft Learn: Azure Web Application Firewall (WAF) Best Practices](https://learn.microsoft.com/en-us/azure/web-application-firewall/ag/best-practices)**
-- **[Upgrade to Azure Application Gateway WAF policy](https://learn.microsoft.com/en-us/azure/web-application-firewall/ag/policy-upgrade)**
+- **[Upgrade to Azure Application Gateway WAF policy](https://learn.microsoft.com/en-us/azure/web-application-firewall/ag/migrate-policy)**
 - **[Troubleshoot and tune Azure WAF for Application Gateway](https://learn.microsoft.com/en-us/azure/web-application-firewall/ag/web-application-firewall-troubleshoot)**
-- **[Azure Default Rule Set (DRS) 2.1 for WAF](https://learn.microsoft.com/en-us/azure/web-application-firewall/ag/managed-rules)**
+- **[Azure Default Rule Set (DRS) 2.1 for WAF](https://learn.microsoft.com/en-us/azure/web-application-firewall/ag/application-gateway-crs-rulegroups-rules)**
 - **[Azure Front Door with WAF: Global Edge Security](https://learn.microsoft.com/en-us/azure/frontdoor/front-door-waf)**
 - **[OWASP Top 10: API Security Risks](https://owasp.org/www-project-api-security/)**
 

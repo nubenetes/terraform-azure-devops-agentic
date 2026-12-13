@@ -44,6 +44,18 @@ module "europe_aks" {
   aks_dns_service_ip                                 = var.aks_dns_service_ip
   dns_parent_zone                                    = var.dns_parent_zone
   dns_child_zone                                     = var.dns_child_zone != "" ? var.dns_child_zone : ((var.environment != "pro") ? var.dns_child_zone_eng : var.dns_child_zone_pro)
+  availability_zones                                 = var.availability_zones
+  aks_sku_tier                                       = var.aks_sku_tier
+  aks_local_account_disabled                         = var.aks_local_account_disabled
+  aks_network_data_plane                             = var.aks_network_data_plane
+  aks_network_policy                                 = var.aks_network_policy
+  aks_network_plugin_mode                            = var.aks_network_plugin_mode
+  aks_pod_overlay_cidr                               = var.aks_pod_overlay_cidr
+  enable_aks_defender                                = var.enable_aks_defender
+  enable_hub_peering                                 = var.enable_hub_peering
+  hub_vnet_id                                        = var.hub_vnet_id_europe
+  enable_forced_tunneling                            = var.enable_forced_tunneling
+  hub_firewall_private_ip                            = var.hub_firewall_private_ip
 }
 
 module "us_aks" {
@@ -79,6 +91,18 @@ module "us_aks" {
   aks_dns_service_ip                                 = var.aks_dns_service_ip
   dns_parent_zone                                    = var.dns_parent_zone
   dns_child_zone                                     = var.dns_child_zone != "" ? var.dns_child_zone : ((var.environment != "pro") ? var.dns_child_zone_eng : var.dns_child_zone_pro)
+  availability_zones                                 = var.availability_zones
+  aks_sku_tier                                       = var.aks_sku_tier
+  aks_local_account_disabled                         = var.aks_local_account_disabled
+  aks_network_data_plane                             = var.aks_network_data_plane
+  aks_network_policy                                 = var.aks_network_policy
+  aks_network_plugin_mode                            = var.aks_network_plugin_mode
+  aks_pod_overlay_cidr                               = var.aks_pod_overlay_cidr
+  enable_aks_defender                                = var.enable_aks_defender
+  enable_hub_peering                                 = var.enable_hub_peering
+  hub_vnet_id                                        = var.hub_vnet_id_us
+  enable_forced_tunneling                            = var.enable_forced_tunneling
+  hub_firewall_private_ip                            = var.hub_firewall_private_ip
 }
 
 check "aks_cluster_Regional_deployment" {

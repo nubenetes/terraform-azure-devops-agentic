@@ -264,9 +264,9 @@ variable "cookie_name" {
 #   default     = "Standard"
 # }
 variable "plan_sku" {
-  description = "The sku of app service plan to create"
+  description = "The sku of app service plan to create (Premium v3 2026 standard)"
   type        = string
-  default     = "P2v2"
+  default     = "P2v3" # Upgraded from P2v2 for WAF 2026 Cost/Performance Efficiency
 }
 variable "prometheus_push_gateway" {
   #https://enterprise.atlassian.net/wiki/spaces/DEV/pages/00000000
@@ -575,21 +575,143 @@ variable "secret_aks_kube_config_cluster_ca_certificate_unitedstates" {
 }
 
 ##########################################################################################################################
-# Key Vault Settings
-# Vault Purge Protection: Disabled even on Production, since this needs to be fully automated via terraform lifecycle
+# Key Vault & CAF/WAF 2026 Compliance Settings
 ##########################################################################################################################
-# variable "vault_purge_protection_enabled" {
-#   # (Optional) Once Purge Protection has been Enabled it's not possible to Disable it.
-#   description = "purge_protection_enabled in azure key vaults"
-#   type        = bool
-#   default     = false # DO NOT enable this! once Purge Protection has been Enabled it's not possible to disable it
-# }
-# variable "vault_soft_delete_retention_days" {
-#   # (Optional) The number of days that items should be retained for once soft-deleted. This value can be between 7 and 90 (the default) days.
-#   description = "purge_protection_enabled in azure key vaults"
-#   type        = number
-#   default     = null
-# }
+variable "vault_purge_protection_enabled" {
+  description = "Enable Key Vault purge protection in non-prod environments (automatically forced true when environment == 'pro')"
+  type        = bool
+  default     = false
+}
+
+variable "vault_soft_delete_retention_days" {
+  description = "Number of days soft-deleted Key Vault items are retained (7 to 90 days; WAF 2026 standard: 90)"
+  type        = number
+  default     = 90
+
+  validation {
+    condition     = var.vault_soft_delete_retention_days >= 7 && var.vault_soft_delete_retention_days <= 90
+    error_message = "vault_soft_delete_retention_days must be between 7 and 90."
+  }
+}
+
+variable "purge_soft_delete_on_destroy" {
+  description = "Allow Terraform provider to purge soft-deleted Key Vaults on destroy (false recommended by WAF 2026)"
+  type        = bool
+  default     = false
+}
+
+variable "availability_zones" {
+  description = "Availability Zones for Multi-AZ Application Gateway v2 and Public IPs"
+  type        = list(string)
+  default     = ["1", "2", "3"]
+}
+
+variable "waf_policy_mode" {
+  description = "WAF v2 Policy enforcement mode ('Detection' or 'Prevention')"
+  type        = string
+  default     = "Prevention"
+
+  validation {
+    condition     = contains(["Detection", "Prevention"], var.waf_policy_mode)
+    error_message = "waf_policy_mode must be 'Detection' or 'Prevention'."
+  }
+}
+
+variable "waf_drs_version" {
+  description = "Microsoft_DefaultRuleSet version for Application Gateway WAF v2 Policy"
+  type        = string
+  default     = "2.1"
+}
+
+variable "waf_bot_manager_version" {
+  description = "Microsoft_BotManagerRuleSet version for Application Gateway WAF v2 Policy"
+  type        = string
+  default     = "1.0"
+}
+
+variable "private_endpoints_subnet_cidr" {
+  description = "Non-overlapping /27 subnet CIDR inside vnet_cidr reserved for Azure Private Endpoints"
+  type        = string
+  default     = "10.10.0.64/27"
+}
+
+variable "webapps_vnet_integration_subnet_cidr" {
+  description = "Non-overlapping /27 subnet CIDR inside vnet_cidr delegated to Microsoft.Web/serverFarms"
+  type        = string
+  default     = "10.10.0.96/27"
+}
+
+variable "enable_hub_peering" {
+  description = "Opt-in VNet Peering from App-Catalog Spoke VNet to Regional Hub VNet"
+  type        = bool
+  default     = false
+}
+
+variable "hub_vnet_id_europe" {
+  description = "Resource ID of North Europe Hub VNet for App-Catalog peering"
+  type        = string
+  default     = ""
+}
+
+variable "hub_vnet_id_us" {
+  description = "Resource ID of Central US Hub VNet for App-Catalog peering"
+  type        = string
+  default     = ""
+}
+
+variable "enable_private_endpoints" {
+  description = "Opt-in Azure Private Endpoints for Key Vaults, Storage, and Web Apps"
+  type        = bool
+  default     = false
+}
+
+variable "private_dns_zone_ids_europe" {
+  description = "Map of Hub Private DNS Zone IDs in North Europe"
+  type        = map(string)
+  default     = {}
+}
+
+variable "private_dns_zone_ids_us" {
+  description = "Map of Hub Private DNS Zone IDs in Central US"
+  type        = map(string)
+  default     = {}
+}
+
+variable "enable_vnet_integration" {
+  description = "Integrate Linux Web Apps outbound traffic with the delegated App-Catalog VNet subnet"
+  type        = bool
+  default     = true
+}
+
+variable "storage_blob_versioning_enabled" {
+  description = "Enable Azure Blob Storage versioning and change feed"
+  type        = bool
+  default     = true
+}
+
+variable "storage_soft_delete_days" {
+  description = "Soft delete retention days for Storage Blobs and Containers"
+  type        = number
+  default     = 14
+}
+
+variable "storage_shared_access_key_enabled" {
+  description = "Allow Storage Shared Access Key access"
+  type        = bool
+  default     = true
+}
+
+variable "storage_public_network_access_enabled" {
+  description = "Allow public network access on Storage Account when Private Endpoints are disabled"
+  type        = bool
+  default     = true
+}
+
+variable "enable_app_service_zone_balancing" {
+  description = "Enable Multi-AZ zone redundancy on App Service Plan when environment == 'pro'"
+  type        = bool
+  default     = false
+}
 
 
 ########################################

@@ -71,3 +71,8 @@ jobs:
       provider: 'azurerm'
       command: 'validate'
       workingDirectory: $(FOLDER_WITH_TERRAFORM_FILES)
+  - template: ../../pipelines/templates/include-caf-waf-security-gates.yml
+    parameters:
+      workingDirectory: $(FOLDER_WITH_TERRAFORM_FILES)
+      runTerraformTest: true
+      failOnSecurityFindings: ${{ eq(variables['Build.SourceBranchName'], 'main') }}

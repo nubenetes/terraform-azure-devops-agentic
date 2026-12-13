@@ -1,0 +1,49 @@
+parameters:
+- name: 'environment'
+  type: string
+  default: 'eng'
+- name: 'SERVICE_CONNECTION_NAME_TFSTATE'
+  type: string
+  default: 'svccon-sharedinfra-devops'
+
+jobs:
+- job: TerraformValidateJob
+  displayName: Validate Platform Governance
+  continueOnError: false
+  variables:
+    - template: ../configuration/variable-group-with-secrets.yml
+      parameters:
+        environment: ${{ lower(parameters.environment) }}
+  steps:
+  - task: PublishPipelineArtifact@1
+    displayName: Publish Artifacts
+    inputs:
+      targetPath: $(FOLDER_WITH_TERRAFORM_FILES)
+      artifactName: $(ARTIFACTS_FOLDER_WITH_TERRAFORM_FILES)
+      artifactType: 'pipeline'
+  - task: TerraformInstaller@1
+    displayName: Terraform Install
+    inputs:
+      terraformVersion: $(TERRAFORM_VERSION)
+  - task: TerraformTaskV4@4
+    displayName: Terraform Init
+    inputs:
+      provider: 'azurerm'
+      command: 'init'
+      backendServiceArm: ${{ parameters.SERVICE_CONNECTION_NAME_TFSTATE }}
+      backendAzureRmResourceGroupName: $(RESOURCE_GROUP_NAME_TERRAFORM_STATE)
+      backendAzureRmStorageAccountName: $(STORAGE_ACCOUNT_NAME)
+      backendAzureRmContainerName: $(CONTAINER_NAME)
+      backendAzureRmKey: '$(INFRA_NAME)-$(GIT_BRANCH)branch-${{ parameters.environment }}.tfstate'
+      workingDirectory: $(FOLDER_WITH_TERRAFORM_FILES)
+  - task: TerraformTaskV4@4
+    displayName: Terraform Validate
+    inputs:
+      provider: 'azurerm'
+      command: 'validate'
+      workingDirectory: $(FOLDER_WITH_TERRAFORM_FILES)
+  - template: ../../pipelines/templates/include-caf-waf-security-gates.yml
+    parameters:
+      workingDirectory: $(FOLDER_WITH_TERRAFORM_FILES)
+      runTerraformTest: true
+      failOnSecurityFindings: ${{ eq(variables['Build.SourceBranchName'], 'main') }}

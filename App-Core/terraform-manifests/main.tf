@@ -135,6 +135,25 @@ module "europe" {
   backup_policy_retention_weekly                                                                 = var.backup_policy_retention_weekly
   backup_policy_retention_monthly                                                                = var.backup_policy_retention_monthly
   #backup_policy_retention_yearly                                                  = var.backup_policy_retention_yearly
+  availability_zones                    = var.availability_zones
+  waf_policy_mode                       = var.waf_policy_mode
+  waf_drs_version                       = var.waf_drs_version
+  waf_bot_manager_version               = var.waf_bot_manager_version
+  private_endpoints_subnet_cidr         = var.private_endpoints_subnet_cidr
+  webapps_vnet_integration_subnet_cidr  = var.webapps_vnet_integration_subnet_cidr
+  enable_hub_peering                    = var.enable_hub_peering
+  hub_vnet_id                           = var.hub_vnet_id_europe
+  enable_private_endpoints              = var.enable_private_endpoints
+  private_dns_zone_ids                  = var.private_dns_zone_ids_europe
+  enable_vnet_integration               = var.enable_vnet_integration
+  vault_purge_protection_enabled        = var.vault_purge_protection_enabled
+  vault_soft_delete_retention_days      = var.vault_soft_delete_retention_days
+  enable_client_keyvault_rbac           = var.enable_client_keyvault_rbac
+  storage_blob_versioning_enabled       = var.storage_blob_versioning_enabled
+  storage_soft_delete_days              = var.storage_soft_delete_days
+  storage_shared_access_key_enabled     = var.storage_shared_access_key_enabled
+  storage_public_network_access_enabled = var.storage_public_network_access_enabled
+  enable_app_service_zone_balancing     = var.enable_app_service_zone_balancing
 }
 
 module "us" {
@@ -235,6 +254,25 @@ module "us" {
   backup_policy_retention_weekly                                                                 = var.backup_policy_retention_weekly
   backup_policy_retention_monthly                                                                = var.backup_policy_retention_monthly
   #backup_policy_retention_yearly                                                  = var.backup_policy_retention_yearly
+  availability_zones                    = var.availability_zones
+  waf_policy_mode                       = var.waf_policy_mode
+  waf_drs_version                       = var.waf_drs_version
+  waf_bot_manager_version               = var.waf_bot_manager_version
+  private_endpoints_subnet_cidr         = var.private_endpoints_subnet_cidr
+  webapps_vnet_integration_subnet_cidr  = var.webapps_vnet_integration_subnet_cidr
+  enable_hub_peering                    = var.enable_hub_peering
+  hub_vnet_id                           = var.hub_vnet_id_us
+  enable_private_endpoints              = var.enable_private_endpoints
+  private_dns_zone_ids                  = var.private_dns_zone_ids_us
+  enable_vnet_integration               = var.enable_vnet_integration
+  vault_purge_protection_enabled        = var.vault_purge_protection_enabled
+  vault_soft_delete_retention_days      = var.vault_soft_delete_retention_days
+  enable_client_keyvault_rbac           = var.enable_client_keyvault_rbac
+  storage_blob_versioning_enabled       = var.storage_blob_versioning_enabled
+  storage_soft_delete_days              = var.storage_soft_delete_days
+  storage_shared_access_key_enabled     = var.storage_shared_access_key_enabled
+  storage_public_network_access_enabled = var.storage_public_network_access_enabled
+  enable_app_service_zone_balancing     = var.enable_app_service_zone_balancing
 }
 
 check "appcore_regional_deployment_health" {

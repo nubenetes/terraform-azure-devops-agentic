@@ -56,9 +56,50 @@ module "sharedinfra_microsoft_defender_cloud" {
   providers = {
     azurerm = azurerm.europe
   }
-  Enterprise_product = "sharedinfra-mdc"
-  gitbranch          = var.gitbranch
-  environment        = var.environment # 'eng' or 'pro'
+  Enterprise_product    = "sharedinfra-mdc"
+  gitbranch             = var.gitbranch
+  environment           = var.environment # 'eng' or 'pro'
+  defender_pricing_tier = var.defender_pricing_tier
+}
+
+module "hub_network_europe" {
+  source = "./modules/sharedinfra_hub_network_module"
+  count  = local.deploy_Europe && var.enable_hub_network ? 1 : 0
+  providers = {
+    azurerm = azurerm.europe
+  }
+  location                 = var.location_europe
+  location_code            = var.location_code_europe
+  rg_prefix                = var.rg_prefix
+  environment              = var.environment
+  gitbranch                = var.gitbranch
+  Enterprise_product       = "${var.Enterprise_product}-hub"
+  hub_vnet_cidr            = var.hub_vnet_cidr_europe
+  availability_zones       = var.availability_zones
+  enable_nat_gateway       = var.enable_nat_gateway
+  enable_azure_firewall    = var.enable_azure_firewall
+  firewall_sku_tier        = var.firewall_sku_tier
+  enable_private_dns_zones = var.enable_private_dns_zones
+}
+
+module "hub_network_us" {
+  source = "./modules/sharedinfra_hub_network_module"
+  count  = local.deploy_United_States && var.enable_hub_network ? 1 : 0
+  providers = {
+    azurerm = azurerm.us
+  }
+  location                 = var.location_unitedstates
+  location_code            = var.location_code_unitedstates
+  rg_prefix                = var.rg_prefix
+  environment              = var.environment
+  gitbranch                = var.gitbranch
+  Enterprise_product       = "${var.Enterprise_product}-hub"
+  hub_vnet_cidr            = var.hub_vnet_cidr_unitedstates
+  availability_zones       = var.availability_zones
+  enable_nat_gateway       = var.enable_nat_gateway
+  enable_azure_firewall    = var.enable_azure_firewall
+  firewall_sku_tier        = var.firewall_sku_tier
+  enable_private_dns_zones = var.enable_private_dns_zones
 }
 
 check "dns_zone_delegation_health" {

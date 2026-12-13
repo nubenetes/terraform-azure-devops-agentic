@@ -1,0 +1,60 @@
+trigger: none
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+parameters:
+- name: 'createENG'
+  displayName: 'Provision CAF Platform Governance ENG (Management Groups & Policy)'
+  type: boolean
+  default: false
+- name: 'createPRO'
+  displayName: 'Provision CAF Platform Governance PRO (Production Tenant Root)'
+  type: boolean
+  default: false
+
+variables:
+- template: configuration/shared-azure-devops-pipeline-vars.yml
+- template: configuration/developbranch-service-connections.yml
+- ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
+  - template: configuration/mainbranch-service-connections.yml
+
+stages:
+- stage: TerraformENG
+  displayName: Platform Governance ENG
+  condition: ${{ parameters.createENG }}
+  jobs:
+    - template: templates/terraform-validate.yml
+      parameters:
+        environment: ${{ variables.ENG_ENVIRONMENT }}
+        SERVICE_CONNECTION_NAME_TFSTATE: ${{ variables.SERVICE_CONNECTION_NAME_TFSTATE }}
+    - template: templates/terraform-plan.yml
+      parameters:
+        environment: ${{ variables.ENG_ENVIRONMENT }}
+        SERVICE_CONNECTION_NAME: ${{ variables.SERVICE_CONNECTION_NAME_ENG }}
+        SERVICE_CONNECTION_NAME_TFSTATE: ${{ variables.SERVICE_CONNECTION_NAME_TFSTATE }}
+    - template: templates/terraform-apply.yml
+      parameters:
+        environment: ${{ variables.ENG_ENVIRONMENT }}
+        SERVICE_CONNECTION_NAME: ${{ variables.SERVICE_CONNECTION_NAME_ENG }}
+        SERVICE_CONNECTION_NAME_TFSTATE: ${{ variables.SERVICE_CONNECTION_NAME_TFSTATE }}
+
+- stage: TerraformPRO
+  dependsOn: []
+  displayName: Platform Governance PRO
+  condition: ${{ parameters.createPRO }}
+  jobs:
+    - template: templates/terraform-validate.yml
+      parameters:
+        environment: ${{ variables.PRO_ENVIRONMENT }}
+        SERVICE_CONNECTION_NAME_TFSTATE: ${{ variables.SERVICE_CONNECTION_NAME_TFSTATE }}
+    - template: templates/terraform-plan.yml
+      parameters:
+        environment: ${{ variables.PRO_ENVIRONMENT }}
+        SERVICE_CONNECTION_NAME: ${{ variables.SERVICE_CONNECTION_NAME_PRO }}
+        SERVICE_CONNECTION_NAME_TFSTATE: ${{ variables.SERVICE_CONNECTION_NAME_TFSTATE }}
+    - template: templates/terraform-apply.yml
+      parameters:
+        environment: ${{ variables.PRO_ENVIRONMENT }}
+        SERVICE_CONNECTION_NAME: ${{ variables.SERVICE_CONNECTION_NAME_PRO }}
+        SERVICE_CONNECTION_NAME_TFSTATE: ${{ variables.SERVICE_CONNECTION_NAME_TFSTATE }}

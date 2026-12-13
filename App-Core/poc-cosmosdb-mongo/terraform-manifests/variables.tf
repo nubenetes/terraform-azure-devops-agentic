@@ -253,9 +253,9 @@ variable "gateway_ip_configuration_name" {
 #   default     = "Standard"
 # }
 variable "plan_sku" {
-  description = "The sku of app service plan to create"
+  description = "The sku of app service plan to create (Premium v3 2026 standard)"
   type        = string
-  default     = "P2v2" #"P1v2" # https://azure.microsoft.com/en-us/pricing/details/app-service/windows/
+  default     = "P2v3" # Upgraded from P2v2 for WAF 2026 Cost/Performance Efficiency
 }
 
 variable "docker_enable_ci" {

@@ -1,0 +1,80 @@
+parameters:
+- name: 'environment'
+  type: string
+  default: 'eng'
+- name: 'SERVICE_CONNECTION_NAME'
+  type: string
+  default: 'svccon-sharedinfra-devops'
+- name: 'SERVICE_CONNECTION_NAME_TFSTATE'
+  type: string
+  default: 'svccon-sharedinfra-devops'
+
+jobs:
+- deployment: TerraformPlanJob
+  dependsOn: TerraformValidateJob
+  displayName: Plan ${{ upper(parameters.environment) }} Platform Governance
+  environment: ${{ parameters.environment }}
+  variables:
+    - template: ../configuration/variable-group-with-secrets.yml
+      parameters:
+        environment: ${{ lower(parameters.environment) }}
+  timeoutInMinutes: 60
+  cancelTimeoutInMinutes: 0
+  strategy:
+    runOnce:
+      deploy:
+        steps:
+        - task: CopyFiles@2
+          displayName: Copy Files to Staging Directory
+          inputs:
+            SourceFolder: '$(FOLDER_WITH_TERRAFORM_FILES_AFTER_VALIDATION_STAGE)'
+            targetFolder: $(Build.ArtifactStagingDirectory)
+        - task: TerraformInstaller@1
+          displayName: Terraform Install
+          inputs:
+            terraformVersion: $(TERRAFORM_VERSION)
+        - task: TerraformTaskV4@4
+          displayName: Terraform Init
+          inputs:
+            provider: 'azurerm'
+            command: 'init'
+            backendServiceArm: ${{ parameters.SERVICE_CONNECTION_NAME_TFSTATE }}
+            backendAzureRmResourceGroupName: $(RESOURCE_GROUP_NAME_TERRAFORM_STATE)
+            backendAzureRmStorageAccountName: $(STORAGE_ACCOUNT_NAME)
+            backendAzureRmContainerName: $(CONTAINER_NAME)
+            backendAzureRmKey: '$(INFRA_NAME)-$(GIT_BRANCH)branch-${{ parameters.environment }}.tfstate'
+            workingDirectory: '$(FOLDER_WITH_TERRAFORM_FILES_AFTER_VALIDATION_STAGE)'
+        - task: TerraformTaskV4@4
+          displayName: Terraform Plan
+          inputs:
+            provider: 'azurerm'
+            command: 'plan'
+            workingDirectory: '$(FOLDER_WITH_TERRAFORM_FILES_AFTER_VALIDATION_STAGE)'
+            environmentServiceNameAzureRM: ${{ parameters.SERVICE_CONNECTION_NAME }}
+            commandOptions: >
+              -refresh=false
+              -var environment=${{ parameters.environment }}
+              -var gitbranch=$(GIT_BRANCH)
+              -var-file="$(FOLDER_WITH_TERRAFORM_FILES_AFTER_VALIDATION_STAGE)/${{ parameters.environment }}-$(GIT_BRANCH)branch.tfvars"
+              -out=$(Build.ArtifactStagingDirectory)/${{ parameters.environment }}-$(Build.BuildId).out
+        - task: PublishPipelineArtifact@1
+          displayName: Publish Terraform Plan Artifacts
+          inputs:
+            targetPath: $(Build.ArtifactStagingDirectory)
+            artifactName: $(ARTIFACTS_FOLDER_WITH_TERRAFORM_FILES_AND_GENERATED_TERRAFORM_PLAN)-${{ parameters.environment }}
+            artifactType: 'pipeline'
+
+- job: WaitForValidationJob
+  displayName: "Manual validation of CAF Platform Governance plan"
+  dependsOn: TerraformPlanJob
+  pool: server
+  timeoutInMinutes: 4320
+  steps:
+  - task: ManualValidation@0
+    timeoutInMinutes: 1440
+    condition: eq(variables['Build.SourceBranchName'], 'main')
+    inputs:
+      notifyUsers: |
+        cloud-admin@example.com
+      instructions: 'Please validate the CAF Management Group and Azure Policy plan and resume.'
+      onTimeout: 'reject'

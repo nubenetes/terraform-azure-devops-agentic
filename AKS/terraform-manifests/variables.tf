@@ -293,3 +293,111 @@ variable "service_principals_with_aad_aks_cluster_admin_role" {
     "sp-day2ops-Enterprise-devops",
   ]
 }
+
+################################################################################
+# CAF-2026 & Azure WAF 2026 Hardening Variables
+################################################################################
+
+variable "availability_zones" {
+  description = "Availability Zones for Multi-AZ AKS system and user node pools"
+  type        = list(string)
+  default     = ["1", "2", "3"]
+}
+
+variable "aks_sku_tier" {
+  description = "AKS Control Plane SLA SKU tier ('Free' or 'Standard'); defaults to Standard in pro and Free in eng when empty"
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = contains(["", "Free", "Standard", "Premium"], var.aks_sku_tier)
+    error_message = "aks_sku_tier must be empty, 'Free', 'Standard', or 'Premium'."
+  }
+}
+
+variable "aks_local_account_disabled" {
+  description = "Disable Kubernetes local accounts to enforce pure Microsoft Entra ID RBAC authentication"
+  type        = bool
+  default     = true
+}
+
+variable "aks_network_data_plane" {
+  description = "AKS eBPF / data plane engine ('cilium' or 'azure')"
+  type        = string
+  default     = "cilium"
+
+  validation {
+    condition     = contains(["cilium", "azure"], var.aks_network_data_plane)
+    error_message = "aks_network_data_plane must be 'cilium' or 'azure'."
+  }
+}
+
+variable "aks_network_policy" {
+  description = "AKS Kubernetes NetworkPolicy engine ('cilium', 'azure', or 'calico')"
+  type        = string
+  default     = "cilium"
+
+  validation {
+    condition     = contains(["cilium", "azure", "calico"], var.aks_network_policy)
+    error_message = "aks_network_policy must be 'cilium', 'azure', or 'calico'."
+  }
+}
+
+variable "aks_network_plugin_mode" {
+  description = "Set to 'overlay' for Azure CNI Overlay mode, or null for Azure CNI Dynamic Pod IP Allocation"
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.aks_network_plugin_mode == null || var.aks_network_plugin_mode == "overlay"
+    error_message = "aks_network_plugin_mode must be null or 'overlay'."
+  }
+}
+
+variable "aks_pod_overlay_cidr" {
+  description = "Pod CIDR used exclusively when aks_network_plugin_mode = 'overlay'"
+  type        = string
+  default     = "10.244.0.0/16"
+}
+
+variable "enable_aks_defender" {
+  description = "Enable Microsoft Defender for Containers integration on AKS (always enabled automatically in pro)"
+  type        = bool
+  default     = false
+}
+
+variable "enable_hub_peering" {
+  description = "Opt-in VNet Peering between the AKS Spoke VNet and Regional Hub VNet"
+  type        = bool
+  default     = false
+}
+
+variable "hub_vnet_id_europe" {
+  description = "Resource ID of the North Europe Hub VNet for AKS spoke peering"
+  type        = string
+  default     = ""
+}
+
+variable "hub_vnet_id_us" {
+  description = "Resource ID of the Central US Hub VNet for AKS spoke peering"
+  type        = string
+  default     = ""
+}
+
+variable "enable_forced_tunneling" {
+  description = "Opt-in Zero-Trust Forced Tunneling UDR (0.0.0.0/0 -> Azure Firewall in Hub)"
+  type        = bool
+  default     = false
+}
+
+variable "hub_firewall_private_ip" {
+  description = "Private IP address of the Regional Hub Azure Firewall next-hop"
+  type        = string
+  default     = ""
+}
+
+variable "purge_soft_delete_on_destroy" {
+  description = "Allow Terraform provider to purge soft-deleted Key Vaults on destroy (false recommended by WAF 2026)"
+  type        = bool
+  default     = false
+}

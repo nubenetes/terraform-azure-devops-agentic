@@ -10,11 +10,34 @@ resource "azurerm_storage_account" "sa_appanalysis" {
   location                      = local.location
   resource_group_name           = azurerm_resource_group.App-Catalog_rg[each.key].name
   min_tls_version               = "TLS1_2"
-  public_network_access_enabled = true
+  shared_access_key_enabled     = var.storage_shared_access_key_enabled
+  public_network_access_enabled = var.enable_private_endpoints ? false : var.storage_public_network_access_enabled
   tags = merge(local.tags, {
     Client = "${each.key}"
     }
   )
+
+  blob_properties {
+    versioning_enabled  = var.storage_blob_versioning_enabled
+    change_feed_enabled = var.storage_blob_versioning_enabled
+
+    delete_retention_policy {
+      days = var.storage_soft_delete_days
+    }
+
+    container_delete_retention_policy {
+      days = var.storage_soft_delete_days
+    }
+  }
+
+  dynamic "network_rules" {
+    for_each = var.enable_private_endpoints ? [1] : []
+    content {
+      default_action = "Deny"
+      bypass         = ["AzureServices", "Logging", "Metrics"]
+    }
+  }
+
   share_properties {
     cors_rule {
       allowed_origins    = ["https://${each.value}.${local.dns_zone}", ]

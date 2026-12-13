@@ -32,12 +32,15 @@ This document provides project-specific guidance for Gemini CLI to ensure consis
 
 ## 🔄 Deployment Sequence
 
-1.  **Shared-Infra**: Network Backbone (VNet, DNS, Peering).
-2.  **App-Users**: Identity Governance (Groups, Roles, CAP).
-3.  **App-Catalog**: Service Registry (Web App + DB).
-4.  **App-Core**: Web Apps & Traffic Orchestration (WAF).
-5.  **AKS Cluster**: Compute Hub & Nodepools.
-6.  **Day2 Ops**: Observability & Ingress.
+All 7 tiers are orchestrated forward by `pipelines/01-master-caf-waf-provision-sequence-pipeline.yml` and torn down in reverse by `pipelines/02-master-caf-waf-destroy-sequence-pipeline.yml`:
+
+1.  **Platform-Governance**: CAF 2026 Management Group Hierarchy & Azure Policies.
+2.  **Shared-Infra**: Hub Network Backbone (VNet, DNS, NAT, Optional Firewall, Defender).
+3.  **App-Users**: Identity Governance (Groups, Roles, CAP).
+4.  **AKS Cluster**: Compute Hub, Cilium CNI & Multi-AZ Nodepools.
+5.  **App-Core**: Web Apps, Key Vaults, Private Endpoints & Traffic Orchestration (WAF Policy DRS 2.1).
+6.  **App-Catalog**: Service Registry (Web App, WAF Policy DRS 2.1 & DB).
+7.  **Day2 Ops**: Observability & Ingress.
 
 ## 🤖 AI Workflow and Model Provenance
 
@@ -45,6 +48,7 @@ This document provides project-specific guidance for Gemini CLI to ensure consis
   - **Upstream Human Baseline (`nubenetes/terraform-azure-devops`, `v1.0.0`–`v1.8.13`)**: Human-engineered AzureRM v3 infrastructure; Vision 2026 documentation, diagrams, and IPAM alignment assisted by **Gemini 2.5 Pro**, **Gemini 2.5 Flash**, **Google NotebookLM**, and **Claude Opus 4.8**.
   - **Agentic Blueprint Creation (`v2.0.0-agentic`–`v2.1.0-agentic`, Sept–Oct 2026)**: Generated and brought to 100% `.tfvars` origin parity by **Gemini 3.8 Flash** in **Google Antigravity**.
   - **Real-Azure Readiness Audit & Remediation (`v2.2.0-agentic`, Dec 2026)**: Comprehensive multi-stack validation, non-overlapping `10.240.0.0/16` AKS IPAM parameterization, Microsoft Entra ID/Defender GUID restoration, pipeline hardening, and Git history sanitization performed with **Gemini 4 Carbon** and **Gemini 4 Hydrogen** in **Google Antigravity**.
+  - **CAF-2026 & Azure WAF 2026 Compliance Architecture (`v2.3.0-agentic`, Dec 2026)**: Added `Platform-Governance/` custom CAF Management Groups & Azure Policies (without AVM), Hub-Spoke & Private Link DNS foundations, standalone `azurerm_web_application_firewall_policy` (`DRS 2.1` + `BotManager 1.0`), Multi-AZ zones `["1","2","3"]`, native `terraform test` suites across 5 stacks, `TFLint`/`Checkov`/`Trivy` pipeline gates, and 7-stage Master Sequenced Pipelines with **Gemini 4 Carbon** and **Gemini 4 Hydrogen** in **Google Antigravity**.
 - **Surgical Edits**: Use targeted `replace` for large manifests.
 - **Verification**: Always check for `locals.tf` & `variables.tf` before hardcoding values.
 - **Deep-Dive Logic**: When asked for architectural analysis, perform reverse engineering of `.tf` files to identify:

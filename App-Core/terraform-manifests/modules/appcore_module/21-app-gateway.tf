@@ -58,11 +58,55 @@
 # Application Gateway request routing rules:
 # https://learn.microsoft.com/en-us/azure/application-gateway/configuration-request-routing-rules
 
+resource "azurerm_web_application_firewall_policy" "appcore_waf_policy" {
+  name                = "waf-${var.Enterprise_product}-${local.instance_environment}"
+  resource_group_name = azurerm_resource_group.appcore_rg.name
+  location            = local.location
+  tags                = local.tags
+
+  policy_settings {
+    enabled                     = true
+    mode                        = var.waf_policy_mode
+    request_body_check          = true
+    file_upload_limit_in_mb     = 100
+    max_request_body_size_in_kb = 128
+  }
+
+  managed_rules {
+    managed_rule_set {
+      type    = "Microsoft_DefaultRuleSet"
+      version = var.waf_drs_version
+    }
+    managed_rule_set {
+      type    = "Microsoft_BotManagerRuleSet"
+      version = var.waf_bot_manager_version
+    }
+  }
+
+  custom_rules {
+    name      = "BlockDisallowedHttpMethods"
+    priority  = 10
+    rule_type = "MatchRule"
+    action    = "Block"
+
+    match_conditions {
+      match_variables {
+        variable_name = "RequestMethod"
+      }
+      operator           = "Equal"
+      negation_condition = false
+      match_values       = ["TRACE", "TRACK"]
+    }
+  }
+}
+
 resource "azurerm_application_gateway" "appcore_agw" {
   name                = "agw-${var.Enterprise_product}-${local.instance_environment}"
   resource_group_name = azurerm_resource_group.appcore_rg.name
   location            = local.location
   http2_enabled       = true
+  zones               = var.availability_zones
+  firewall_policy_id  = azurerm_web_application_firewall_policy.appcore_waf_policy.id
   tags                = local.tags
   sku { # TLS termination with Key Vault certificates is limited to the v2 SKUs.
     # https://azure.microsoft.com/en-us/pricing/details/application-gateway/
@@ -71,11 +115,9 @@ resource "azurerm_application_gateway" "appcore_agw" {
     # name      = "Standard_v2"
     # tier      = "Standard_v2"
   }
-  waf_configuration {
-    enabled          = true
-    firewall_mode    = "Prevention"
-    rule_set_type    = "OWASP"
-    rule_set_version = "3.2"
+  ssl_policy {
+    policy_type = "Predefined"
+    policy_name = "AppGwSslPolicy20220101S"
   }
   ###########################################################################################################################
   # Check your wildcard certificate (i.e. app-envdev.deng.enterprise.com):
