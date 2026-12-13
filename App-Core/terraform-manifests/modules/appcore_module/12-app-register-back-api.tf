@@ -316,10 +316,10 @@ resource "azuread_application" "appcore_back_api" {
   # }
 
   required_resource_access {
-    resource_app_id = "00000000-0000-0000-0000-000000000000" # Azure Key Vault
+    resource_app_id = data.azuread_application_published_app_ids.well_known.result.AzureKeyVault # Azure Key Vault
     resource_access {
-      id   = "00000000-0000-0000-0000-000000000000" # user_impersonation
-      type = "Scope"                                # Delegated
+      id   = azuread_service_principal.keyvault.oauth2_permission_scope_ids["user_impersonation"] # user_impersonation
+      type = "Scope"                                                                              # Delegated
     }
   }
 
@@ -344,9 +344,9 @@ resource "azuread_application" "appcore_back_api" {
   # }
 
   required_resource_access {
-    resource_app_id = "00000000-0000-0000-0000-000000000000" # Azure Storage
+    resource_app_id = data.azuread_application_published_app_ids.well_known.result.AzureStorage # Azure Storage
     resource_access {
-      id   = "00000000-0000-0000-0000-000000000000" # user_impersonation
+      id   = azuread_service_principal.storage.oauth2_permission_scope_ids["user_impersonation"] # user_impersonation
       type = "Scope"
     }
   }
@@ -483,10 +483,10 @@ resource "azuread_application" "applink_cloud_api" {
   #   }
   # }
   required_resource_access {
-    resource_app_id = "00000000-0000-0000-0000-000000000000" # Azure Key Vault
+    resource_app_id = data.azuread_application_published_app_ids.well_known.result.AzureKeyVault # Azure Key Vault
     resource_access {
-      id   = "00000000-0000-0000-0000-000000000000" # user_impersonation
-      type = "Scope"                                # Delegated
+      id   = azuread_service_principal.keyvault.oauth2_permission_scope_ids["user_impersonation"] # user_impersonation
+      type = "Scope"                                                                              # Delegated
     }
   }
 

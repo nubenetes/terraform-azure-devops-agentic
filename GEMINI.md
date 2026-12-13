@@ -39,8 +39,12 @@ This document provides project-specific guidance for Gemini CLI to ensure consis
 5.  **AKS Cluster**: Compute Hub & Nodepools.
 6.  **Day2 Ops**: Observability & Ingress.
 
-## 🤖 AI Workflow (Gemini)
+## 🤖 AI Workflow and Model Provenance
 
+- **Model Lineage Since Creation**:
+  - **Upstream Human Baseline (`nubenetes/terraform-azure-devops`, `v1.0.0`–`v1.8.13`)**: Human-engineered AzureRM v3 infrastructure; Vision 2026 documentation, diagrams, and IPAM alignment assisted by **Gemini 2.5 Pro**, **Gemini 2.5 Flash**, **Google NotebookLM**, and **Claude Opus 4.8**.
+  - **Agentic Blueprint Creation (`v2.0.0-agentic`–`v2.1.0-agentic`, Sept–Oct 2026)**: Generated and brought to 100% `.tfvars` origin parity by **Gemini 3.8 Flash** in **Google Antigravity**.
+  - **Real-Azure Readiness Audit & Remediation (`v2.2.0-agentic`, Dec 2026)**: Comprehensive multi-stack validation, non-overlapping `10.240.0.0/16` AKS IPAM parameterization, Microsoft Entra ID/Defender GUID restoration, pipeline hardening, and Git history sanitization performed with **Gemini 4 Carbon** and **Gemini 4 Hydrogen** in **Google Antigravity**.
 - **Surgical Edits**: Use targeted `replace` for large manifests.
 - **Verification**: Always check for `locals.tf` & `variables.tf` before hardcoding values.
 - **Deep-Dive Logic**: When asked for architectural analysis, perform reverse engineering of `.tf` files to identify:

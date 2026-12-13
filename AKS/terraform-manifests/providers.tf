@@ -46,7 +46,7 @@ terraform {
 # https://samcogan.com/deploying-to-multiple-azure-subscriptions-with-terraform/
 provider "azurerm" {
   alias                           = "manualinfra"
-  subscription_id                 = "00000000-0000-0000-0000-000000000000" # Enterprise Infrastructure Subscription
+  subscription_id                 = var.azure_subscription_manualinfra # Enterprise Infrastructure Subscription
   resource_provider_registrations = "none"
   #region                     = "northeurope"
   features {

@@ -36,10 +36,15 @@ module "europe_aks" {
   aks_administrators                                 = var.aks_administrators
   aks_developers                                     = var.aks_developers
   service_principals_with_aad_aks_cluster_admin_role = var.service_principals_with_aad_aks_cluster_admin_role
+  aks_vnet_cidr                                      = var.aks_vnet_cidr
+  aks_api_server_subnet_cidr                         = var.aks_api_server_subnet_cidr
+  aks_nodes_subnet_cidr                              = var.aks_nodes_subnet_cidr
+  aks_pods_subnet_cidr                               = var.aks_pods_subnet_cidr
+  aks_service_cidr                                   = var.aks_service_cidr
+  aks_dns_service_ip                                 = var.aks_dns_service_ip
   dns_parent_zone                                    = var.dns_parent_zone
-  dns_child_zone                                     = (var.environment != "pro") ? var.dns_child_zone_eng : var.dns_child_zone_pro
+  dns_child_zone                                     = var.dns_child_zone != "" ? var.dns_child_zone : ((var.environment != "pro") ? var.dns_child_zone_eng : var.dns_child_zone_pro)
 }
-
 
 module "us_aks" {
   source = "./modules/sharedinfra_aks_module"
@@ -66,8 +71,14 @@ module "us_aks" {
   aks_administrators                                 = var.aks_administrators
   aks_developers                                     = var.aks_developers
   service_principals_with_aad_aks_cluster_admin_role = var.service_principals_with_aad_aks_cluster_admin_role
+  aks_vnet_cidr                                      = var.aks_vnet_cidr
+  aks_api_server_subnet_cidr                         = var.aks_api_server_subnet_cidr
+  aks_nodes_subnet_cidr                              = var.aks_nodes_subnet_cidr
+  aks_pods_subnet_cidr                               = var.aks_pods_subnet_cidr
+  aks_service_cidr                                   = var.aks_service_cidr
+  aks_dns_service_ip                                 = var.aks_dns_service_ip
   dns_parent_zone                                    = var.dns_parent_zone
-  dns_child_zone                                     = (var.environment != "pro") ? var.dns_child_zone_eng : var.dns_child_zone_pro
+  dns_child_zone                                     = var.dns_child_zone != "" ? var.dns_child_zone : ((var.environment != "pro") ? var.dns_child_zone_eng : var.dns_child_zone_pro)
 }
 
 check "aks_cluster_Regional_deployment" {

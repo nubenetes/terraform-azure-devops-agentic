@@ -91,6 +91,40 @@ variable "dns_child_zone" {
 }
 
 ########################################
+# AKS Networking (Non-Overlapping IPAM)
+########################################
+variable "aks_vnet_cidr" {
+  description = "Non-overlapping address space for the AKS Virtual Network"
+  type        = string
+  default     = "10.240.0.0/16"
+}
+variable "aks_api_server_subnet_cidr" {
+  description = "CIDR block for the delegated AKS API Server VNet integration subnet"
+  type        = string
+  default     = "10.240.0.0/28"
+}
+variable "aks_nodes_subnet_cidr" {
+  description = "CIDR block for the AKS nodes data-plane subnet"
+  type        = string
+  default     = "10.240.32.0/19"
+}
+variable "aks_pods_subnet_cidr" {
+  description = "CIDR block for the AKS pods data-plane subnet"
+  type        = string
+  default     = "10.240.64.0/19"
+}
+variable "aks_service_cidr" {
+  description = "Kubernetes service CIDR (must not overlap VNet node/pod subnets)"
+  type        = string
+  default     = "10.0.0.0/19"
+}
+variable "aks_dns_service_ip" {
+  description = "CoreDNS service IP within aks_service_cidr"
+  type        = string
+  default     = "10.0.0.10"
+}
+
+########################################
 # AKS Users
 ########################################
 variable "aks_administrators" {

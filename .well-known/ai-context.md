@@ -1,6 +1,11 @@
 # 🤖 AI-Agent Engineering Rules (.well-known/ai-context)
 
-> *This file provides rapid semantic context for AI coding agents (GitHub Copilot, Cursor, Gemini, GPT-4).*
+> *This file provides rapid semantic context for AI coding agents (Google Antigravity, Gemini CLI, GitHub Copilot, Cursor).*
+
+## 🤖 AI Model Provenance
+- **Upstream Baseline (`nubenetes/terraform-azure-devops`)**: Human-crafted AzureRM v3 codebase; Vision 2026 documentation and IPAM alignment assisted by **Gemini 2.5 Pro**, **Gemini 2.5 Flash**, **Google NotebookLM**, and **Claude Opus 4.8**.
+- **Agentic Generation (`v2.0.0-agentic`–`v2.1.0-agentic`)**: Created and modernized to Terraform `>= 1.9`, AzureRM `~> 4.0`, AzureAD `~> 3.0`, and MongoDB Atlas `~> 1.25.0` by **Gemini 3.8 Flash** in **Google Antigravity**.
+- **Real-Azure Readiness Review (`v2.2.0-agentic`)**: Full 8-stack validation, AKS `10.240.0.0/16` IPAM de-confliction, Entra ID/Defender GUID restoration, and pipeline/naming hardening reviewed and remediated by **Gemini 4 Carbon** and **Gemini 4 Hydrogen** in **Google Antigravity**.
 
 ## 🎯 Global Architecture Pattern
 - **Project Structure**: Consolidated Monorepo with a Hub-Spoke network topology.

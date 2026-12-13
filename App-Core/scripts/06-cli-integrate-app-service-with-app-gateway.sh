@@ -22,7 +22,7 @@ echo "Creating $resourceGroup in "$location"..."
 az group create --name $resourceGroup --location "$location" --tag $tag
 
 # Create network resources
-az network vnet create --resource-group $resourceGroup --name $vNet --location "$location" --address-prefix 127.0.0.1/16 --subnet-name $subnet --subnet-prefix 127.0.0.1/24
+az network vnet create --resource-group $resourceGroup --name $vNet --location "$location" --address-prefix 10.10.0.0/16 --subnet-name $subnet --subnet-prefix 10.10.0.0/24
 
 az network public-ip create --resource-group $resourceGroup --location "$location" --name $publicIpAddress --dns-name $webapp --sku Standard --zone 1
 

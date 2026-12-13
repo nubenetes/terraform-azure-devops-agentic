@@ -671,13 +671,13 @@ networkCosts:
       # classified as in zone.
       in-zone:
         # Loopback Addresses in "IANA IPv4 Special-Purpose Address Registry"
-        - "127.0.0.1/8"
+        - "127.0.0.0/8"
         # IPv4 Link Local Address Space
-        - "127.0.0.1/16"
+        - "169.254.0.0/16"
         # Private Address Ranges in RFC-1918
-        - "127.0.0.1/8" # Remove this entry if using Multi-AZ Kubernetes
-        - "127.0.0.1/12"
-        - "127.0.0.1/16"
+        - "10.0.0.0/8" # Remove this entry if using Multi-AZ Kubernetes
+        - "172.16.0.0/12"
+        - "192.168.0.0/16"
 
       # In Region contains a list of address/range that will be
       # classified as in region. This is synonymous with cross

@@ -84,10 +84,10 @@ resource "azuread_application" "appcore_front_spa" {
   # }
   required_resource_access {
     # Azure Key Vault
-    resource_app_id = "00000000-0000-0000-0000-000000000000"
+    resource_app_id = data.azuread_application_published_app_ids.well_known.result.AzureKeyVault
     resource_access {
       # user_impersonation
-      id   = "00000000-0000-0000-0000-000000000000"
+      id   = azuread_service_principal.keyvault.oauth2_permission_scope_ids["user_impersonation"]
       type = "Scope" # Delegated
     }
   }

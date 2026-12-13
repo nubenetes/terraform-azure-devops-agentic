@@ -12,6 +12,11 @@ variable "azure_subscription_europe" {
   type        = string
   default     = "00000000-0000-0000-0000-000000000000" # Enterprise Example-DevOps-Subscription
 }
+variable "azure_subscription_manualinfra" {
+  description = "Azure Subscription ID hosting shared manual infrastructure (wildcard certificates Key Vault and top-level DNS zone)"
+  type        = string
+  default     = "00000000-0000-0000-0000-000000000000"
+}
 
 #################################
 # Azure Location
@@ -147,10 +152,10 @@ variable "dns_child_zone" {
   validation {
     condition = (
       var.dns_child_zone == "" ||
-      (var.gitbranch == "develop" && var.dns_child_zone == "deng") ||
+      (var.gitbranch == "develop" && contains(["eng", "deng"], var.dns_child_zone)) ||
       (var.gitbranch == "main" && contains(["eng", "apps"], var.dns_child_zone))
     )
-    error_message = "On 'develop' branch dns_child_zone must be 'deng'; on 'main' branch it must be 'eng' or 'apps'."
+    error_message = "On 'develop' branch dns_child_zone must be 'eng' (or legacy 'deng'); on 'main' branch it must be 'eng' or 'apps'."
   }
 }
 variable "dns_child_zone_eng" {

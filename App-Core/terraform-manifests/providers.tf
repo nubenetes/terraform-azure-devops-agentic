@@ -58,7 +58,7 @@ terraform {
 # https://samcogan.com/deploying-to-multiple-azure-subscriptions-with-terraform/
 provider "azurerm" {
   alias                           = "manualinfra"
-  subscription_id                 = "00000000-0000-0000-0000-000000000000" # Enterprise Infrastructure Subscription
+  subscription_id                 = var.azure_subscription_manualinfra # Enterprise Infrastructure Subscription
   resource_provider_registrations = "none"
   #region            = "northeurope"
   features {
@@ -191,7 +191,7 @@ provider "kubernetes" {
       "--environment",
       "AzurePublicCloud",
       "--server-id",
-      data.azuread_service_principal.aks_aad_server.client_id, # Note: The AAD server app ID of AKS Managed AAD is always 00000000-0000-0000-0000-000000000000 in any environments.
+      data.azuread_service_principal.aks_aad_server.client_id, # Note: The AAD server app ID of AKS Managed AAD is always 6dae42f8-4368-4678-94ff-3960e28e3630 in any environments.
       "--client-id",
       data.azuread_client_config.current.client_id,
       #data.azuread_service_principal.azure_devops_sp.application_id,
@@ -226,7 +226,7 @@ provider "kubernetes" {
       "--environment",
       "AzurePublicCloud",
       "--server-id",
-      data.azuread_service_principal.aks_aad_server.client_id, # Note: The AAD server app ID of AKS Managed AAD is always 00000000-0000-0000-0000-000000000000 in any environments.
+      data.azuread_service_principal.aks_aad_server.client_id, # Note: The AAD server app ID of AKS Managed AAD is always 6dae42f8-4368-4678-94ff-3960e28e3630 in any environments.
       "--client-id",
       data.azuread_client_config.current.client_id,
       #data.azuread_service_principal.azure_devops_sp.application_id,

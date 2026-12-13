@@ -15,7 +15,7 @@ locals {
   aad_group_aks_admins_name     = "AAD_AKS_Admins_${local.environment}"
   aad_group_aks_developers_name = "AAD_AKS_Developers_${local.environment}"
   # testing:
-  dns_child_zone          = "${local.gitbranch}${var.dns_child_zone}"
+  dns_child_zone          = (local.gitbranch == "d" && startswith(var.dns_child_zone, "d")) ? var.dns_child_zone : "${local.gitbranch}${var.dns_child_zone}"
   dns_zone                = "${local.dns_child_zone}.${var.dns_parent_zone}"
   dns_resource_group_name = "${var.rg_prefix}-sharedinfra-dns-${local.gitbranch}${var.environment}"
 }

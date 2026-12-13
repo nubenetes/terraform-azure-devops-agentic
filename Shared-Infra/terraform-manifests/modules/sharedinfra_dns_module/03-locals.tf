@@ -11,7 +11,7 @@ locals {
   gitbranch                      = (var.gitbranch != "main") ? "d" : "" # d = develop branch , "" = main branch
   location                       = lower("${var.location}")
   resource_group_name            = "${var.rg_prefix}-${var.Enterprise_product}-${local.gitbranch}${var.environment}"
-  dns_child_zone                 = "${local.gitbranch}${var.dns_child_zone}"
+  dns_child_zone                 = (local.gitbranch == "d" && startswith(var.dns_child_zone, "d")) ? var.dns_child_zone : "${local.gitbranch}${var.dns_child_zone}"
   dns_zone                       = "${local.dns_child_zone}.${var.dns_parent_zone}"
   environment                    = "${local.gitbranch}${var.environment}"
   environment_with_location_code = "${local.gitbranch}${var.location_code}${var.environment}"
