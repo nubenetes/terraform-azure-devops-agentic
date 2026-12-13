@@ -16,12 +16,57 @@
 
 # To do: Add a flag to each deployment settings in order to include a dedicated App Gateway instance (per client)
 
+resource "azurerm_web_application_firewall_policy" "App-Catalog_waf_policy" {
+  for_each            = toset([for c in var.client_names : c if contains(var.client_names_with_enabled_app_gateways, c)])
+  name                = "waf-${var.Enterprise_product}-${each.value}-${local.instance_environment}"
+  resource_group_name = azurerm_resource_group.App-Catalog_rg[each.key].name
+  location            = local.location
+  tags                = merge(local.tags, { Client = each.key })
+
+  policy_settings {
+    enabled                     = true
+    mode                        = var.waf_policy_mode
+    request_body_check          = true
+    file_upload_limit_in_mb     = 100
+    max_request_body_size_in_kb = 128
+  }
+
+  managed_rules {
+    managed_rule_set {
+      type    = "Microsoft_DefaultRuleSet"
+      version = var.waf_drs_version
+    }
+    managed_rule_set {
+      type    = "Microsoft_BotManagerRuleSet"
+      version = var.waf_bot_manager_version
+    }
+  }
+
+  custom_rules {
+    name      = "BlockDisallowedHttpMethods"
+    priority  = 10
+    rule_type = "MatchRule"
+    action    = "Block"
+
+    match_conditions {
+      match_variables {
+        variable_name = "RequestMethod"
+      }
+      operator           = "Equal"
+      negation_condition = false
+      match_values       = ["TRACE", "TRACK"]
+    }
+  }
+}
+
 resource "azurerm_application_gateway" "App-Catalog_agw" {
   for_each            = toset([for c in var.client_names : c if contains(var.client_names_with_enabled_app_gateways, c)])
   name                = "agw-${var.Enterprise_product}-${each.value}-${local.instance_environment}"
   resource_group_name = azurerm_resource_group.App-Catalog_rg[each.key].name
   location            = local.location
   http2_enabled       = true
+  zones               = var.availability_zones
+  firewall_policy_id  = azurerm_web_application_firewall_policy.App-Catalog_waf_policy[each.key].id
   tags = merge(local.tags, {
     Client = "${each.key}"
     }
@@ -30,11 +75,9 @@ resource "azurerm_application_gateway" "App-Catalog_agw" {
     name = "WAF_v2"
     tier = "WAF_v2"
   }
-  waf_configuration {
-    enabled          = true
-    firewall_mode    = "Prevention"
-    rule_set_type    = "OWASP"
-    rule_set_version = "3.2"
+  ssl_policy {
+    policy_type = "Predefined"
+    policy_name = "AppGwSslPolicy20220101S"
   }
   autoscale_configuration {
     max_capacity = 10

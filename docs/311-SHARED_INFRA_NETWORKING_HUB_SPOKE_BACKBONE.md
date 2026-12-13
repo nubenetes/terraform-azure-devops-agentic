@@ -74,28 +74,28 @@ graph TD
 The Hub is the "Central Nervous System" of the region. It hosts the shared services required by all spokes.
 
 ### 2.1 Hub Components
-*   **Virtual Network**: The foundational VNet (e.g., `vnet-sharedinfra-pro`).
-*   **Azure Firewall Premium**: Provides L3-L7 protection, including Intrusion Detection and Prevention (IDPS).
-*   **Private DNS Resolver**: Enables seamless name resolution between Azure VNets and On-Premises environments.
+*   **Virtual Network**: Foundational Regional Hub VNets (`vnet-hub-ne...` `10.100.0.0/22` and `vnet-hub-cus...` `10.101.0.0/22`) implemented in [`sharedinfra_hub_network_module`](../Shared-Infra/terraform-manifests/modules/sharedinfra_hub_network_module/04-hub-vnet-and-nsg.tf), non-overlapping with the `10.10.0.0/24` app spokes and `10.240.0.0/16` AKS compute spoke.
+*   **NAT Gateway and Opt-In Azure Firewall**: Deterministic outbound NAT Gateway (`enable_nat_gateway = true`) paired with opt-in `azurerm_firewall_policy` (`threat_intelligence_mode = "Deny"`) and multi-AZ `azurerm_firewall` (`enable_azure_firewall = false` FinOps default).
+*   **Centralized Azure Private DNS Zones**: Hub-linked zones for Key Vault (`privatelink.vaultcore.azure.net`), Storage (`blob` and `file`), Web Apps (`azurewebsites.net`), Cosmos DB (`documents.azure.com`), and ACR (`azurecr.io`).
 
 ### 2.2 Regional Naming Synergy
 Resource names are derived from the Logic Engine defined in `locals.tf`:
-*   **Pattern**: `vnet-sharedinfra-${local.instance_environment}`
-*   **Evidence**: [`Shared-Infra/terraform-manifests/modules/sharedinfra_dns_module/05-vnet.tf`](../Shared-Infra/terraform-manifests/modules/sharedinfra_dns_module/05-vnet.tf).
+*   **Pattern**: `vnet-hub-${local.instance_environment}` and `nsg-hub-shared-${local.instance_environment}`
+*   **Evidence**: [`Shared-Infra/terraform-manifests/modules/sharedinfra_hub_network_module/04-hub-vnet-and-nsg.tf`](../Shared-Infra/terraform-manifests/modules/sharedinfra_hub_network_module/04-hub-vnet-and-nsg.tf).
 
 ## 3. Spoke Connectivity and Isolation
 
-Spokes are isolated silos for specific workloads (e.g., `App-Core`, `AKS`).
+Spokes are isolated silos for specific workloads (e.g., `App-Core`, `App-Catalog`, `AKS`).
 
 ### 3.1 VNet Peering
-Connectivity is established via **Virtual Network Peering**. 
-*   **Configuration**: `allow_forwarded_traffic = true` and `allow_gateway_transit = true` on the Hub to allow spokes to use the Hub's VPN and Firewall.
-*   **Spoke Isolation**: Spokes are **not** peered with each other. All inter-spoke traffic must pass through the Hub (East-West inspection).
+Connectivity is established via opt-in **Virtual Network Peering** (`enable_hub_peering = true` wired to `module.hub_network_europe[0].hub_vnet_id`).
+*   **Configuration**: `allow_forwarded_traffic = true` and `allow_virtual_network_access = true` on spokes (`App-Core`, `App-Catalog`, `AKS`) toward the regional Hub.
+*   **Spoke Isolation**: Spokes are **not** peered with each other. All inter-spoke traffic traverses the Hub.
 
 ### 3.2 Private Endpoints (Private Link)
-To ensure PaaS services (Key Vault, Storage, Cosmos DB) never touch the public internet, we utilize **Azure Private Link**.
-*   **Implementation**: Services are injected into the spoke's `snet-pe-*` (Private Endpoint) subnet.
-*   **DNS Integration**: Linked to Private DNS Zones in the Hub for automatic resolution.
+To ensure PaaS services never touch the public internet in Corp Landing Zone mode (`enable_private_endpoints = true`), spokes allocate dedicated `snet-pe-*` (`/27`) and `snet-webapps-*` (delegated to `Microsoft.Web/serverFarms`) subnets alongside NSGs:
+*   **Implementation**: [`37-private-endpoints.tf`](../App-Core/terraform-manifests/modules/appcore_module/37-private-endpoints.tf) and [`21-private-endpoints.tf`](../App-Catalog/terraform-manifests/modules/appanalysis_module/21-private-endpoints.tf) provision Private Endpoints for Key Vaults, Storage (`blob`/`file`), and Web Apps.
+*   **DNS Integration**: Bound dynamically to Hub `azurerm_private_dns_zone` resource IDs via `private_dns_zone_group`.
 
 ## 4. DNS Orchestration: Private Resolver and Multi-Tier Resolution
 
@@ -160,10 +160,11 @@ For public-facing traffic, the **Application Gateway WAF v2** acts as the L7 ent
 
 | Resource Type | Purpose | File Reference |
 | :--- | :--- | :--- |
-| `azurerm_virtual_network` | Regional backbone. | [`05-vnet.tf`](../Shared-Infra/terraform-manifests/modules/sharedinfra_dns_module/05-vnet.tf) |
-| `azurerm_dns_zone` | External name resolution. | [`06-dns.tf`](../Shared-Infra/terraform-manifests/modules/sharedinfra_dns_module/06-dns.tf) |
-| `azurerm_private_dns_zone` | Internal service discovery. | [`dns.tf`](../Shared-Infra/terraform-manifests/modules/dns_top_level_domain_module/dns.tf) |
-| `azurerm_route_table` | Enforces forced tunneling. | [`05-vnet.tf`](../App-Core/terraform-manifests/modules/appcore_module/05-vnet.tf) |
+| `azurerm_virtual_network` | Regional Hub (`10.100.0.0/22`) and VNet peering. | [`04-hub-vnet-and-nsg.tf`](../Shared-Infra/terraform-manifests/modules/sharedinfra_hub_network_module/04-hub-vnet-and-nsg.tf) |
+| `azurerm_nat_gateway` | Deterministic Hub outbound connectivity. | [`05-nat-and-firewall.tf`](../Shared-Infra/terraform-manifests/modules/sharedinfra_hub_network_module/05-nat-and-firewall.tf) |
+| `azurerm_private_dns_zone` | Hub-hosted Private Link DNS zones. | [`06-private-dns-zones.tf`](../Shared-Infra/terraform-manifests/modules/sharedinfra_hub_network_module/06-private-dns-zones.tf) |
+| `azurerm_network_security_group` | Application Gateway (`65200-65535`) and internal NSGs. | [`05-vnet.tf`](../App-Core/terraform-manifests/modules/appcore_module/05-vnet.tf) |
+| `azurerm_private_endpoint` | Zero-Trust Private Link endpoints. | [`37-private-endpoints.tf`](../App-Core/terraform-manifests/modules/appcore_module/37-private-endpoints.tf) |
 | `azurerm_subnet` | Micro-segmentation (AKS, App, PE). | [`15-virtual-network.tf`](../AKS/terraform-manifests/modules/sharedinfra_aks_module/15-virtual-network.tf) |
 
 ## 7. Best Practices and Networking Roadmap

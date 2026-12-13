@@ -27,9 +27,9 @@ resource "azurerm_kubernetes_cluster_node_pool" "Enterprise_machine_learning_job
   # Defaults to Regular. Changing this forces a new resource to be created.
   # When setting priority to Spot - you must configure an eviction_policy, spot_max_price and add the applicable node_labels and node_taints as per the Azure Documentation.
   #ultra_ssd_enabled     = true   #  (Optional) Used to specify whether the UltraSSD is enabled in the Node Pool. Defaults to false.
-  zones          = [1]                                    # The Availability Zone identifier  # Availability zone is required for UltraSSD setting
+  zones          = var.availability_zones                 # Multi-AZ Availability Zones (["1", "2", "3"])
   vnet_subnet_id = azurerm_subnet.aks_nodes_data_plane.id # (Optional) The ID of the Subnet where this Node Pool should exist. Changing this forces a new resource to be created.
-  pod_subnet_id  = azurerm_subnet.aks_pods_data_plane.id  # (Optional) The ID of the Subnet where the pods in the Node Pool should exist. Changing this forces a new resource to be created.
+  pod_subnet_id  = var.aks_network_plugin_mode == "overlay" ? null : azurerm_subnet.aks_pods_data_plane.id
   node_labels = {
     "nodepool-type" = "user"
     "environment"   = local.environment

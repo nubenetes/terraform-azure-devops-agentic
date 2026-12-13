@@ -12,5 +12,10 @@ locals {
   location            = lower("${var.location}")
   resource_group_name = "${var.rg_prefix}-${var.Enterprise_product}-${local.gitbranch}${var.environment}"
   environment         = "${local.gitbranch}${var.environment}"
+  effective_defender_tier = (
+    var.defender_pricing_tier != ""
+    ? var.defender_pricing_tier
+    : (var.environment == "pro" ? "Standard" : "Free")
+  )
   # environment_with_location_code  = "${local.gitbranch}${var.location_code}${var.environment}"
 }

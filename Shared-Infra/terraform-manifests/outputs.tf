@@ -118,3 +118,26 @@ output "gitbranchDNS" {
     module.dns,
   ]
 }
+
+####################################
+# Regional Hub Network Outputs
+####################################
+output "hub_vnet_id_europe" {
+  description = "North Europe Hub VNet ID for spoke peering"
+  value       = local.deploy_Europe && var.enable_hub_network ? module.hub_network_europe[0].hub_vnet_id : null
+}
+
+output "hub_vnet_id_us" {
+  description = "Central US Hub VNet ID for spoke peering"
+  value       = local.deploy_United_States && var.enable_hub_network ? module.hub_network_us[0].hub_vnet_id : null
+}
+
+output "hub_private_dns_zone_ids_europe" {
+  description = "Centralized Hub Private DNS Zone IDs in North Europe"
+  value       = local.deploy_Europe && var.enable_hub_network ? module.hub_network_europe[0].private_dns_zone_ids : {}
+}
+
+output "hub_private_dns_zone_ids_us" {
+  description = "Centralized Hub Private DNS Zone IDs in Central US"
+  value       = local.deploy_United_States && var.enable_hub_network ? module.hub_network_us[0].private_dns_zone_ids : {}
+}

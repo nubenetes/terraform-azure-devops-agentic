@@ -3,17 +3,26 @@
 
 
 resource "azurerm_key_vault" "App-Catalog_keyvault" {
-  for_each                   = toset(var.client_names)                                                                                                                         # https://blog.gruntwork.io/terraform-tips-tricks-loops-if-statements-and-gotchas-f739bbae55f9
-  name                       = trimsuffix(substr(lower("kv-${var.Enterprise_product}-${each.value}${local.gitbranch}${var.location_code}${local.env_generator}"), 0, 24), "-") # "name" may only contain alphanumeric characters and dashes and must be between 3-24 char
-  location                   = local.location
-  resource_group_name        = azurerm_resource_group.App-Catalog_rg[each.key].name
-  tenant_id                  = data.azurerm_client_config.current.tenant_id
-  sku_name                   = "standard"
-  rbac_authorization_enabled = true
+  for_each                      = toset(var.client_names)                                                                                                                         # https://blog.gruntwork.io/terraform-tips-tricks-loops-if-statements-and-gotchas-f739bbae55f9
+  name                          = trimsuffix(substr(lower("kv-${var.Enterprise_product}-${each.value}${local.gitbranch}${var.location_code}${local.env_generator}"), 0, 24), "-") # "name" may only contain alphanumeric characters and dashes and must be between 3-24 char
+  location                      = local.location
+  resource_group_name           = azurerm_resource_group.App-Catalog_rg[each.key].name
+  tenant_id                     = data.azurerm_client_config.current.tenant_id
+  sku_name                      = "standard"
+  soft_delete_retention_days    = var.vault_soft_delete_retention_days
+  purge_protection_enabled      = local.effective_kv_purge_protection
+  public_network_access_enabled = !var.enable_private_endpoints
+  rbac_authorization_enabled    = true
   tags = merge(local.tags, {
     Client = "${each.key}"
     }
   )
+
+  network_acls {
+    bypass         = "AzureServices"
+    default_action = var.enable_private_endpoints ? "Deny" : "Allow"
+  }
+
   depends_on = [
     azurerm_resource_group.App-Catalog_rg,
   ]

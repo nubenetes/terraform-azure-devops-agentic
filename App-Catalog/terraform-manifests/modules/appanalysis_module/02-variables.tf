@@ -200,9 +200,9 @@ variable "cookie_name" {
 #   default     = "Standard"
 # }
 variable "plan_sku" {
-  description = "The sku of app service plan to create"
+  description = "The sku of app service plan to create (Premium v3 2026 standard)"
   type        = string
-  default     = "P1v2"
+  default     = "P1v3"
 }
 variable "prometheus_push_gateway" {
   #https://enterprise.atlassian.net/wiki/spaces/DEV/pages/00000000
@@ -460,4 +460,98 @@ variable "test_admin" {
   description = "Create test user with admin permissions"
   type        = string
   default     = "test_admin"
+}
+
+################################################################################
+# CAF-2026 & Azure WAF 2026 Hardening Variables
+################################################################################
+
+variable "availability_zones" {
+  type    = list(string)
+  default = ["1", "2", "3"]
+}
+
+variable "waf_policy_mode" {
+  type    = string
+  default = "Prevention"
+}
+
+variable "waf_drs_version" {
+  type    = string
+  default = "2.1"
+}
+
+variable "waf_bot_manager_version" {
+  type    = string
+  default = "1.0"
+}
+
+variable "private_endpoints_subnet_cidr" {
+  type    = string
+  default = "10.10.0.64/27"
+}
+
+variable "webapps_vnet_integration_subnet_cidr" {
+  type    = string
+  default = "10.10.0.96/27"
+}
+
+variable "enable_hub_peering" {
+  type    = bool
+  default = false
+}
+
+variable "hub_vnet_id" {
+  type    = string
+  default = ""
+}
+
+variable "enable_private_endpoints" {
+  type    = bool
+  default = false
+}
+
+variable "private_dns_zone_ids" {
+  type    = map(string)
+  default = {}
+}
+
+variable "enable_vnet_integration" {
+  type    = bool
+  default = true
+}
+
+variable "vault_purge_protection_enabled" {
+  type    = bool
+  default = false
+}
+
+variable "vault_soft_delete_retention_days" {
+  type    = number
+  default = 90
+}
+
+variable "storage_blob_versioning_enabled" {
+  type    = bool
+  default = true
+}
+
+variable "storage_soft_delete_days" {
+  type    = number
+  default = 14
+}
+
+variable "storage_shared_access_key_enabled" {
+  type    = bool
+  default = true
+}
+
+variable "storage_public_network_access_enabled" {
+  type    = bool
+  default = true
+}
+
+variable "enable_app_service_zone_balancing" {
+  type    = bool
+  default = false
 }

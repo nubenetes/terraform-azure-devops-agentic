@@ -1,0 +1,5 @@
+# Platform-Governance/configuration/mainbranch-service-connections.yml
+variables:
+  SERVICE_CONNECTION_NAME_TFSTATE: 'svccon-sharedinfra-devops'
+  SERVICE_CONNECTION_NAME_ENG:     'svccon-platform-governance-eng'
+  SERVICE_CONNECTION_NAME_PRO:     'svccon-platform-governance-pro'

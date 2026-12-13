@@ -30,6 +30,7 @@ locals {
   mongodb_databases = [for e in var.client_names : "modb-${var.Enterprise_product}-${e}"]
 
   # List of login pages (one per client)
-  list_of_login_pages = tolist([for e in var.client_names : "https://${e}-${var.dns_prefix}${local.gitbranch}${local.env_generator}.${local.dns_zone}/login"])
-  k8s_namespace_name  = "appanalysis${local.gitbranch}${var.location_code}${local.env_generator}"
+  list_of_login_pages           = tolist([for e in var.client_names : "https://${e}-${var.dns_prefix}${local.gitbranch}${local.env_generator}.${local.dns_zone}/login"])
+  k8s_namespace_name            = "appanalysis${local.gitbranch}${var.location_code}${local.env_generator}"
+  effective_kv_purge_protection = var.environment == "pro" ? true : var.vault_purge_protection_enabled
 }

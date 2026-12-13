@@ -19,8 +19,31 @@ resource "azurerm_storage_account" "appcore" {
   min_tls_version                 = "TLS1_2"
   access_tier                     = "Hot"
   allow_nested_items_to_be_public = true
-  public_network_access_enabled   = true # (Optional) Whether the public network access is enabled? Defaults to true.
+  shared_access_key_enabled       = var.storage_shared_access_key_enabled
+  public_network_access_enabled   = var.enable_private_endpoints ? false : var.storage_public_network_access_enabled
   tags                            = local.tags
+
+  blob_properties {
+    versioning_enabled  = var.storage_blob_versioning_enabled
+    change_feed_enabled = var.storage_blob_versioning_enabled
+
+    delete_retention_policy {
+      days = var.storage_soft_delete_days
+    }
+
+    container_delete_retention_policy {
+      days = var.storage_soft_delete_days
+    }
+  }
+
+  dynamic "network_rules" {
+    for_each = var.enable_private_endpoints ? [1] : []
+    content {
+      default_action = "Deny"
+      bypass         = ["AzureServices", "Logging", "Metrics"]
+    }
+  }
+
   share_properties {
     cors_rule {
       allowed_origins = ["*"] # Not secure, origins are each customer addr  (Required) A list of origin domains that will be allowed by CORS.

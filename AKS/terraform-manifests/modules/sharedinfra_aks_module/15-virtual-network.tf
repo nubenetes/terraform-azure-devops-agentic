@@ -89,6 +89,77 @@ resource "azurerm_subnet" "aks_pods_data_plane" {
   address_prefixes     = [var.aks_pods_subnet_cidr] # To allow plenty of room for growth while reducing the total number of addresses to a manageable level, we choose a 19-bit netmask that provides 8,192 addresses
 }
 
+############################################################
+# Zero-Trust NSG & Opt-In Hub Peering / Forced Tunneling
+############################################################
+resource "azurerm_network_security_group" "aks_nodes" {
+  name                = "nsg-aks-nodes-${local.environment}"
+  location            = azurerm_resource_group.rg_aks.location
+  resource_group_name = azurerm_resource_group.rg_aks.name
+  tags                = local.tags
+
+  security_rule {
+    name                       = "AllowVNetInternal"
+    priority                   = 100
+    direction                  = "Inbound"
+    access                     = "Allow"
+    protocol                   = "*"
+    source_port_range          = "*"
+    destination_port_range     = "*"
+    source_address_prefix      = "VirtualNetwork"
+    destination_address_prefix = "VirtualNetwork"
+  }
+
+  security_rule {
+    name                       = "AllowAzureLoadBalancer"
+    priority                   = 110
+    direction                  = "Inbound"
+    access                     = "Allow"
+    protocol                   = "*"
+    source_port_range          = "*"
+    destination_port_range     = "*"
+    source_address_prefix      = "AzureLoadBalancer"
+    destination_address_prefix = "*"
+  }
+}
+
+resource "azurerm_subnet_network_security_group_association" "aks_nodes" {
+  subnet_id                 = azurerm_subnet.aks_nodes_data_plane.id
+  network_security_group_id = azurerm_network_security_group.aks_nodes.id
+}
+
+resource "azurerm_virtual_network_peering" "aks_to_hub" {
+  count                        = var.enable_hub_peering && var.hub_vnet_id != "" ? 1 : 0
+  name                         = "peer-aks-${local.environment}-to-hub"
+  resource_group_name          = azurerm_resource_group.rg_aks.name
+  virtual_network_name         = azurerm_virtual_network.aks_vnet.name
+  remote_virtual_network_id    = var.hub_vnet_id
+  allow_virtual_network_access = true
+  allow_forwarded_traffic      = true
+  allow_gateway_transit        = false
+}
+
+resource "azurerm_route_table" "aks_forced_tunneling" {
+  count               = local.use_forced_tunneling ? 1 : 0
+  name                = "rt-aks-egress-${local.environment}"
+  location            = azurerm_resource_group.rg_aks.location
+  resource_group_name = azurerm_resource_group.rg_aks.name
+  tags                = local.tags
+
+  route {
+    name                   = "DefaultToHubFirewall"
+    address_prefix         = "0.0.0.0/0"
+    next_hop_type          = "VirtualAppliance"
+    next_hop_in_ip_address = var.hub_firewall_private_ip
+  }
+}
+
+resource "azurerm_subnet_route_table_association" "aks_nodes" {
+  count          = local.use_forced_tunneling ? 1 : 0
+  subnet_id      = azurerm_subnet.aks_nodes_data_plane.id
+  route_table_id = azurerm_route_table.aks_forced_tunneling[0].id
+}
+
 # Network Profile
 # Kubenet is a kubernetes network configuration plugin for your AKS cluster. Nodes get an IP address from
 # the AKS subnet, and pods receive an IP address from a separate address space entirely. The source IP address

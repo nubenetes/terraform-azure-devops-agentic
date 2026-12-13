@@ -38,3 +38,9 @@ variable "Enterprise_product" {
   description = "This variable defines the product"
   default     = "sharedinfra-mdc"
 }
+
+variable "defender_pricing_tier" {
+  type        = string
+  description = "Microsoft Defender for Cloud plan tier ('Free' or 'Standard'); defaults to Standard in pro and Free in eng when empty"
+  default     = ""
+}

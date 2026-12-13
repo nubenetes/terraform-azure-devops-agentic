@@ -1,0 +1,56 @@
+parameters:
+- name: 'environment'
+  type: string
+  default: 'eng'
+- name: 'SERVICE_CONNECTION_NAME'
+  type: string
+  default: 'svccon-sharedinfra-devops'
+- name: 'SERVICE_CONNECTION_NAME_TFSTATE'
+  type: string
+  default: 'svccon-sharedinfra-devops'
+
+jobs:
+- deployment: DeployInfra
+  dependsOn: WaitForValidationJob
+  displayName: Deploy ${{ upper(parameters.environment) }} Platform Governance
+  environment: ${{ parameters.environment }}
+  variables:
+    - template: ../configuration/variable-group-with-secrets.yml
+      parameters:
+        environment: ${{ lower(parameters.environment) }}
+  timeoutInMinutes: 60
+  cancelTimeoutInMinutes: 0
+  strategy:
+    runOnce:
+      deploy:
+        steps:
+        - task: TerraformInstaller@1
+          displayName: Terraform Install
+          inputs:
+            terraformVersion: $(TERRAFORM_VERSION)
+        - task: TerraformTaskV4@4
+          displayName: Terraform Init
+          inputs:
+            provider: 'azurerm'
+            command: 'init'
+            backendServiceArm: ${{ parameters.SERVICE_CONNECTION_NAME_TFSTATE }}
+            backendAzureRmResourceGroupName: $(RESOURCE_GROUP_NAME_TERRAFORM_STATE)
+            backendAzureRmStorageAccountName: $(STORAGE_ACCOUNT_NAME)
+            backendAzureRmContainerName: $(CONTAINER_NAME)
+            backendAzureRmKey: '$(INFRA_NAME)-$(GIT_BRANCH)branch-${{ parameters.environment }}.tfstate'
+            workingDirectory: '$(FOLDER_WITH_TERRAFORM_FILES_AND_GENERATED_TERRAFORM_PLAN_AFTER_PLAN_STAGE)-${{ parameters.environment }}'
+        - task: TerraformTaskV4@4
+          displayName: Terraform Apply
+          inputs:
+            provider: 'azurerm'
+            command: 'apply'
+            workingDirectory: '$(FOLDER_WITH_TERRAFORM_FILES_AND_GENERATED_TERRAFORM_PLAN_AFTER_PLAN_STAGE)-${{ parameters.environment }}'
+            commandOptions: '$(FOLDER_WITH_TERRAFORM_FILES_AND_GENERATED_TERRAFORM_PLAN_AFTER_PLAN_STAGE)-${{ parameters.environment }}/${{ parameters.environment }}-$(Build.BuildId).out'
+            environmentServiceNameAzureRM: ${{ parameters.SERVICE_CONNECTION_NAME }}
+        - task: TerraformTaskV4@4
+          displayName: Terraform Output
+          inputs:
+            provider: 'azurerm'
+            command: 'output'
+            workingDirectory: '$(FOLDER_WITH_TERRAFORM_FILES_AND_GENERATED_TERRAFORM_PLAN_AFTER_PLAN_STAGE)-${{ parameters.environment }}'
+            environmentServiceNameAzureRM: ${{ parameters.SERVICE_CONNECTION_NAME }}

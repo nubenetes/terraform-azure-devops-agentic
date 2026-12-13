@@ -11,8 +11,9 @@ resource "azurerm_kubernetes_cluster" "aks_cluster" {
   # AKS does not require an exact patch version to be specified, minor version aliases such as 1.22 are also supported. - The minor version's latest GA patch is automatically chosen in that case.
   node_resource_group     = "${azurerm_resource_group.rg_aks.name}-nodes" # without this another RG named "MC_rg-aks-dev_aks-dev_northeurope" is created
   private_cluster_enabled = false                                         #  (Optional) Should this Kubernetes Cluster have its API server only exposed on internal IP addresses?
+  sku_tier                = local.effective_aks_sku_tier
   # This provides a Private IP Address for the Kubernetes API on the Virtual Network where the Kubernetes Cluster is located. Defaults to false. Changing this forces a new resource to be created.
-  local_account_disabled = false # If local_account_disabled is set to true, it is required to enable Kubernetes RBAC and AKS-managed Azure AD integration. https://docs.microsoft.com/azure/aks/managed-aad#azure-ad-authentication-overview
+  local_account_disabled = var.aks_local_account_disabled # Enforces Microsoft Entra ID RBAC authentication when true (WAF 2026 Security Pillar).
   # Azure Kubernetes Service (AKS) now allows for Azure Active Directory (AAD) integrated clusters to be created without any local admin user account.
   # By default, when you create a Kubernetes cluster, access to the cluster is through a local admin account.  This is not desirable for security reasons as anyone can use a local account. It is also harder to manage such local accounts.
   # With AAD integration, there is no need for local accounts. This feature, now in public preview, allows you to disable local accounts when you setup AAD with your AKS cluster.
@@ -91,7 +92,7 @@ resource "azurerm_kubernetes_cluster" "aks_cluster" {
     # https://stackoverflow.com/questions/74445188/azure-kubernetes-system-and-user-pool
     only_critical_addons_enabled = true # (Optional) Enabling this option will taint default node pool with CriticalAddonsOnly=true:NoSchedule taint. Changing this forces a new resource to be created.
     auto_scaling_enabled         = true
-    zones                        = [1] # The Availability Zone identifier
+    zones                        = var.availability_zones # Multi-AZ Availability Zones (["1", "2", "3"])
     type                         = "VirtualMachineScaleSets"
     max_count                    = 3
     min_count                    = 1
@@ -99,7 +100,7 @@ resource "azurerm_kubernetes_cluster" "aks_cluster" {
     os_disk_size_gb              = 30
     vnet_subnet_id               = azurerm_subnet.aks_nodes_data_plane.id #  (Optional) The ID of a Subnet where the Kubernetes Node Pool should exist. Changing this forces a new resource to be created.
     # A Route Table must be configured on this Subnet.
-    pod_subnet_id = azurerm_subnet.aks_pods_data_plane.id # (Optional) The ID of the Subnet where the pods in the default Node Pool should exist. Changing this forces a new resource to be created.
+    pod_subnet_id = var.aks_network_plugin_mode == "overlay" ? null : azurerm_subnet.aks_pods_data_plane.id # Dynamic Pod IP subnet when not in Overlay mode
     node_labels = {
       "nodepool-type" = "system"
       "environment"   = local.environment
@@ -184,16 +185,15 @@ resource "azurerm_kubernetes_cluster" "aks_cluster" {
   # dns_service_ip     = "10.0.0.10"
 
   network_profile {
-    load_balancer_sku = "standard"
-    #network_plugin      = "kubenet"   # If network_profile is not defined, kubenet profile will be used by default.
-    network_plugin = "azure"
-    # When network_plugin is set to azure - the vnet_subnet_id field in the default_node_pool block must be set and pod_cidr must not be set.
-    service_cidr = var.aks_service_cidr
-    #pod_cidr = "10.244.0.0/16"
-    #pod_cidr            = azurerm_subnet.aks_data_plane_pods.address_prefixes[0]
-    #docker_bridge_cidr  = "172.17.0.1/16" # Default. You can reuse this range across different AKS clusters.
-    # `docker_bridge_cidr` has been deprecated as the API no longer supports it and will be removed in version 4.0 of the provider.
-    dns_service_ip = var.aks_dns_service_ip
+    load_balancer_sku   = "standard"
+    network_plugin      = "azure"
+    network_data_plane  = var.aks_network_data_plane
+    network_policy      = var.aks_network_policy
+    network_plugin_mode = var.aks_network_plugin_mode
+    pod_cidr            = var.aks_network_plugin_mode == "overlay" ? var.aks_pod_overlay_cidr : null
+    service_cidr        = var.aks_service_cidr
+    dns_service_ip      = var.aks_dns_service_ip
+    outbound_type       = local.use_forced_tunneling ? "userDefinedRouting" : "loadBalancer"
   }
 
   # AKS Cluster Tags
@@ -201,6 +201,13 @@ resource "azurerm_kubernetes_cluster" "aks_cluster" {
 
   oms_agent {
     log_analytics_workspace_id = azurerm_log_analytics_workspace.aks_cluster.id
+  }
+
+  dynamic "microsoft_defender" {
+    for_each = (var.enable_aks_defender || var.environment == "pro") ? [1] : []
+    content {
+      log_analytics_workspace_id = azurerm_log_analytics_workspace.aks_cluster.id
+    }
   }
 
   # https://learn.microsoft.com/en-us/azure/aks/web-app-routing?tabs=without-osm#create-and-export-a-self-signed-ssl-certificate-if-you-dont-already-own-one

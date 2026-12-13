@@ -17,7 +17,7 @@
 # Legacy ACR (manually setup without terraform):
 ###################################################
 resource "azurerm_role_assignment" "aks_legacy_acr_rbac" {
-  principal_id                     = azurerm_kubernetes_cluster.aks_cluster.kubelet_identity[0].object_id
+  principal_id                     = try(azurerm_kubernetes_cluster.aks_cluster.kubelet_identity[0].object_id, azurerm_user_assigned_identity.aks_cluster.principal_id)
   role_definition_name             = "AcrPull"
   scope                            = data.azurerm_subscription.current.id
   skip_service_principal_aad_check = true

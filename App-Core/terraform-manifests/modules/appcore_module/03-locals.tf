@@ -105,5 +105,5 @@ locals {
   login_page                                       = "https://${local.appcore_fqdn}/login"
   list_redirect_uris_debug_appcore_front_spa_nedev = (local.instance_environment == "nedev") ? ["http://localhost:4201/login"] : []
   # Requested by Development Team to allow local debugging when connecting their appcore frontend code running on their laptops to App-Core NEDEV running on Azure
-
+  effective_kv_purge_protection = var.environment == "pro" ? true : var.vault_purge_protection_enabled
 }

@@ -1,0 +1,306 @@
+# Master Reverse-Dependency CAF-2026 Teardown Pipeline
+# Enforces strict reverse-order destruction across all 7 domains with mandatory
+# ManualValidation@0 blast-radius approval gates prior to destructive execution.
+
+trigger: none
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+parameters:
+- name: targetPlatformEnvironment
+  displayName: 'Platform & Compute Environment to Destroy'
+  type: string
+  default: 'eng'
+  values:
+  - 'eng'
+  - 'pro'
+- name: targetAppEnvironment
+  displayName: 'Application Environment to Destroy'
+  type: string
+  default: 'dev'
+  values:
+  - 'dev'
+  - 'qa'
+  - 'uat'
+  - 'pre'
+  - 'pro'
+- name: destroyAppCore
+  displayName: 'Step 1 (Reverse): Destroy App-Core'
+  type: boolean
+  default: false
+- name: destroyAppCatalog
+  displayName: 'Step 2 (Reverse): Destroy App-Catalog'
+  type: boolean
+  default: false
+- name: destroyDay2Ops
+  displayName: 'Step 3 (Reverse): Destroy Day2-ops'
+  type: boolean
+  default: false
+- name: destroyAKS
+  displayName: 'Step 4 (Reverse): Destroy AKS'
+  type: boolean
+  default: false
+- name: destroyAppUsers
+  displayName: 'Step 5 (Reverse): Destroy App-Users'
+  type: boolean
+  default: false
+- name: destroySharedInfra
+  displayName: 'Step 6 (Reverse): Destroy Shared-Infra'
+  type: boolean
+  default: false
+- name: destroyPlatformGovernance
+  displayName: 'Step 7 (Reverse): Destroy Platform-Governance'
+  type: boolean
+  default: false
+
+variables:
+  TERRAFORM_VERSION: '1.10.5'
+  ARM_USE_OIDC: 'true'
+  RESOURCE_GROUP_NAME_TERRAFORM_STATE: 'rg-azuredevops-pro'
+  STORAGE_ACCOUNT_NAME: 'sttfstateenterprisepro'
+  CONTAINER_NAME: 'citfstatefilespro'
+  SERVICE_CONNECTION_NAME_TFSTATE: 'svccon-sharedinfra-devops'
+  ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
+    GIT_BRANCH: 'main'
+  ${{ else }}:
+    GIT_BRANCH: 'develop'
+
+stages:
+- stage: Destroy_Approval_Gate
+  displayName: '0. Blast-Radius Approval Gate'
+  jobs:
+  - job: ConfirmTeardown
+    pool: server
+    timeoutInMinutes: 1440
+    steps:
+    - task: ManualValidation@0
+      inputs:
+        notifyUsers: 'cloud-admin@example.com'
+        instructions: 'CRITICAL: Confirm reverse-sequence CAF-2026 teardown parameters before destroying any layer.'
+        onTimeout: 'reject'
+
+- stage: Reverse1_AppCore
+  displayName: '1. Destroy App-Core (${{ parameters.targetAppEnvironment }})'
+  dependsOn: Destroy_Approval_Gate
+  condition: and(succeeded(), eq('${{ parameters.destroyAppCore }}', 'true'))
+  variables:
+  - group: DevOps-aks
+  - template: ../App-Core/configuration/developbranch-service-connections.yml
+  - ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
+    - template: ../App-Core/configuration/mainbranch-service-connections.yml
+  - ${{ if eq(parameters.targetAppEnvironment, 'pro') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_PRO)
+  - ${{ elseif eq(parameters.targetAppEnvironment, 'pre') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_PRE)
+  - ${{ elseif eq(parameters.targetAppEnvironment, 'uat') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_UAT)
+  - ${{ elseif eq(parameters.targetAppEnvironment, 'qa') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_QA)
+  - ${{ else }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_DEV)
+  jobs:
+  - template: templates/jobs-destroy-terraform-layer.yml
+    parameters:
+      layerKey: 'app_core'
+      displayLabel: 'App-Core'
+      workingDirectory: '$(System.DefaultWorkingDirectory)/App-Core/terraform-manifests'
+      tfstateKey: 'appcore-$(GIT_BRANCH)branch-${{ parameters.targetAppEnvironment }}.tfstate'
+      serviceConnectionName: $(STAGE_SERVICE_CONNECTION)
+      serviceConnectionTfstate: $(SERVICE_CONNECTION_NAME_TFSTATE)
+      targetEnvironment: '${{ parameters.targetAppEnvironment }}'
+      destroyCommandOptions: '-var environment=${{ parameters.targetAppEnvironment }} -var gitbranch=$(GIT_BRANCH) -var-file="${{ parameters.targetAppEnvironment }}-$(GIT_BRANCH)branch.tfvars"'
+      envVars:
+        TF_VAR_secret_docker_registry_server_password: '$(docker-registry-server-password)'
+        TF_VAR_secret_mongodb_atlas_public_key: '$(mongodb-atlas-public-key)'
+        TF_VAR_secret_mongodb_atlas_private_key: '$(mongodb-atlas-private-key)'
+        TF_VAR_secret_mongodb_atlas_dbadmin_password: '$(mongodb-atlas-dbadmin-password)'
+        TF_VAR_secret_mongodb_atlas_dbuser_password: '$(mongodb-atlas-dbuser-password)'
+        TF_VAR_secret_applink_azure_devops_endpoint_pat: '$(applink-azure-devops-endpoint-pat)'
+        TF_VAR_secret_applink_cloud_email_apikey: '$(applink-cloud-email-apikey)'
+
+- stage: Reverse2_AppCatalog
+  displayName: '2. Destroy App-Catalog (${{ parameters.targetAppEnvironment }})'
+  dependsOn: Reverse1_AppCore
+  condition: and(in(dependencies.Reverse1_AppCore.result, 'Succeeded', 'Skipped'), eq('${{ parameters.destroyAppCatalog }}', 'true'))
+  variables:
+  - group: DevOps-aks
+  - template: ../App-Catalog/configuration/developbranch-service-connections.yml
+  - ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
+    - template: ../App-Catalog/configuration/mainbranch-service-connections.yml
+  - ${{ if eq(parameters.targetAppEnvironment, 'pro') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_PRO)
+  - ${{ elseif eq(parameters.targetAppEnvironment, 'pre') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_PRE)
+  - ${{ elseif eq(parameters.targetAppEnvironment, 'uat') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_UAT)
+  - ${{ elseif eq(parameters.targetAppEnvironment, 'qa') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_QA)
+  - ${{ else }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_DEV)
+  jobs:
+  - template: templates/jobs-destroy-terraform-layer.yml
+    parameters:
+      layerKey: 'app_catalog'
+      displayLabel: 'App-Catalog'
+      workingDirectory: '$(System.DefaultWorkingDirectory)/App-Catalog/terraform-manifests'
+      tfstateKey: 'appanalysis-$(GIT_BRANCH)branch-${{ parameters.targetAppEnvironment }}.tfstate'
+      serviceConnectionName: $(STAGE_SERVICE_CONNECTION)
+      serviceConnectionTfstate: $(SERVICE_CONNECTION_NAME_TFSTATE)
+      targetEnvironment: '${{ parameters.targetAppEnvironment }}'
+      destroyCommandOptions: '-var environment=${{ parameters.targetAppEnvironment }} -var gitbranch=$(GIT_BRANCH) -var-file="${{ parameters.targetAppEnvironment }}-$(GIT_BRANCH)branch.tfvars"'
+      envVars:
+        TF_VAR_secret_docker_registry_server_password: '$(docker-registry-server-password)'
+        TF_VAR_secret_app_analysis_config_key: '$(app-analysis-config-key)'
+        TF_VAR_secret_mongodb_atlas_public_key: '$(mongodb-atlas-public-key)'
+        TF_VAR_secret_mongodb_atlas_private_key: '$(mongodb-atlas-private-key)'
+        TF_VAR_secret_mongodb_atlas_dbadmin_password: '$(mongodb-atlas-dbadmin-password)'
+        TF_VAR_secret_mongodb_atlas_dbuser_password: '$(mongodb-atlas-dbuser-password)'
+
+- stage: Reverse3_Day2Ops
+  displayName: '3. Destroy Day2-ops (${{ parameters.targetPlatformEnvironment }})'
+  dependsOn: Reverse2_AppCatalog
+  condition: and(in(dependencies.Reverse2_AppCatalog.result, 'Succeeded', 'Skipped'), eq('${{ parameters.destroyDay2Ops }}', 'true'))
+  variables:
+  - group: DevOps-aks
+  - template: ../Day2-ops/configuration/developbranch-service-connections.yml
+  - ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
+    - template: ../Day2-ops/configuration/mainbranch-service-connections.yml
+  - ${{ if eq(parameters.targetPlatformEnvironment, 'pro') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_PRO)
+  - ${{ else }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_ENG)
+  jobs:
+  - template: templates/jobs-destroy-terraform-layer.yml
+    parameters:
+      layerKey: 'day2_ops'
+      displayLabel: 'Day2-ops'
+      workingDirectory: '$(System.DefaultWorkingDirectory)/Day2-ops/terraform-manifests'
+      tfstateKey: 'day2ops-$(GIT_BRANCH)branch-${{ parameters.targetPlatformEnvironment }}.tfstate'
+      serviceConnectionName: $(STAGE_SERVICE_CONNECTION)
+      serviceConnectionTfstate: $(SERVICE_CONNECTION_NAME_TFSTATE)
+      targetEnvironment: '${{ parameters.targetPlatformEnvironment }}'
+      destroyCommandOptions: '-var environment=${{ parameters.targetPlatformEnvironment }} -var gitbranch=$(GIT_BRANCH) -var-file="${{ parameters.targetPlatformEnvironment }}-$(GIT_BRANCH)branch.tfvars"'
+
+- stage: Reverse4_AKS
+  displayName: '4. Destroy AKS (${{ parameters.targetPlatformEnvironment }})'
+  dependsOn: Reverse3_Day2Ops
+  condition: and(in(dependencies.Reverse3_Day2Ops.result, 'Succeeded', 'Skipped'), eq('${{ parameters.destroyAKS }}', 'true'))
+  variables:
+  - group: DevOps-aks
+  - template: ../AKS/configuration/developbranch-service-connections.yml
+  - ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
+    - template: ../AKS/configuration/mainbranch-service-connections.yml
+  - ${{ if eq(parameters.targetPlatformEnvironment, 'pro') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_PRO)
+  - ${{ else }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_ENG)
+  jobs:
+  - template: templates/jobs-destroy-terraform-layer.yml
+    parameters:
+      layerKey: 'aks'
+      displayLabel: 'AKS Compute'
+      workingDirectory: '$(System.DefaultWorkingDirectory)/AKS/terraform-manifests'
+      tfstateKey: 'aks-$(GIT_BRANCH)branch-${{ parameters.targetPlatformEnvironment }}.tfstate'
+      serviceConnectionName: $(STAGE_SERVICE_CONNECTION)
+      serviceConnectionTfstate: $(SERVICE_CONNECTION_NAME_TFSTATE)
+      targetEnvironment: '${{ parameters.targetPlatformEnvironment }}'
+      destroyCommandOptions: '-var environment=${{ parameters.targetPlatformEnvironment }} -var gitbranch=$(GIT_BRANCH) -var-file="${{ parameters.targetPlatformEnvironment }}-$(GIT_BRANCH)branch.tfvars"'
+
+- stage: Reverse5_AppUsers
+  displayName: '5. Destroy App-Users (Entra ID)'
+  dependsOn: Reverse4_AKS
+  condition: and(in(dependencies.Reverse4_AKS.result, 'Succeeded', 'Skipped'), eq('${{ parameters.destroyAppUsers }}', 'true'))
+  variables:
+  - group: DevOps-aks
+  - template: ../App-Users/configuration/developbranch-service-connections.yaml
+  - ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
+    - template: ../App-Users/configuration/mainbranch-service-connections.yaml
+  - ${{ if eq(parameters.targetPlatformEnvironment, 'pro') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_PRO)
+  - ${{ else }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_DEV)
+  jobs:
+  - template: templates/jobs-destroy-terraform-layer.yml
+    parameters:
+      layerKey: 'app_users'
+      displayLabel: 'App-Users'
+      workingDirectory: '$(System.DefaultWorkingDirectory)/App-Users/terraform-manifests'
+      tfstateKey: 'appcore-users-$(GIT_BRANCH)branch-${{ parameters.targetPlatformEnvironment }}.tfstate'
+      serviceConnectionName: $(STAGE_SERVICE_CONNECTION)
+      serviceConnectionTfstate: $(SERVICE_CONNECTION_NAME_TFSTATE)
+      targetEnvironment: '${{ parameters.targetPlatformEnvironment }}'
+      destroyCommandOptions: '-var gitbranch=$(GIT_BRANCH)'
+      envVars:
+        TF_VAR_secret_default_password_internal_users: '$(appcore-default-password-internal-users)'
+        TF_VAR_secret_default_password_external_users: '$(appcore-default-password-external-users)'
+
+- stage: Reverse6_SharedInfra
+  displayName: '6. Destroy Shared-Infra (${{ parameters.targetPlatformEnvironment }})'
+  dependsOn: Reverse5_AppUsers
+  condition: and(in(dependencies.Reverse5_AppUsers.result, 'Succeeded', 'Skipped'), eq('${{ parameters.destroySharedInfra }}', 'true'))
+  variables:
+  - group: DevOps-aks
+  - template: ../Shared-Infra/configuration/developbranch-service-connections.yml
+  - ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
+    - template: ../Shared-Infra/configuration/mainbranch-service-connections.yml
+  - ${{ if eq(parameters.targetPlatformEnvironment, 'pro') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_PRO)
+  - ${{ else }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_ENG)
+  jobs:
+  - template: templates/jobs-destroy-terraform-layer.yml
+    parameters:
+      layerKey: 'shared_infra'
+      displayLabel: 'Shared-Infra'
+      workingDirectory: '$(System.DefaultWorkingDirectory)/Shared-Infra/terraform-manifests'
+      tfstateKey: 'sharedinfra-$(GIT_BRANCH)branch-${{ parameters.targetPlatformEnvironment }}.tfstate'
+      serviceConnectionName: $(STAGE_SERVICE_CONNECTION)
+      serviceConnectionTfstate: $(SERVICE_CONNECTION_NAME_TFSTATE)
+      targetEnvironment: '${{ parameters.targetPlatformEnvironment }}'
+      destroyCommandOptions: '-var environment=${{ parameters.targetPlatformEnvironment }} -var gitbranch=$(GIT_BRANCH) -var-file="${{ parameters.targetPlatformEnvironment }}-$(GIT_BRANCH)branch.tfvars"'
+
+- stage: Reverse7_PlatformGovernance
+  displayName: '7. Destroy Platform-Governance (${{ parameters.targetPlatformEnvironment }})'
+  dependsOn: Reverse6_SharedInfra
+  condition: and(in(dependencies.Reverse6_SharedInfra.result, 'Succeeded', 'Skipped'), eq('${{ parameters.destroyPlatformGovernance }}', 'true'))
+  variables:
+  - group: DevOps-aks
+  - template: ../Platform-Governance/configuration/developbranch-service-connections.yml
+  - ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
+    - template: ../Platform-Governance/configuration/mainbranch-service-connections.yml
+  - ${{ if eq(parameters.targetPlatformEnvironment, 'pro') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_PRO)
+  - ${{ else }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_ENG)
+  jobs:
+  - template: templates/jobs-destroy-terraform-layer.yml
+    parameters:
+      layerKey: 'platform_governance'
+      displayLabel: 'Platform-Governance'
+      workingDirectory: '$(System.DefaultWorkingDirectory)/Platform-Governance/terraform-manifests'
+      tfstateKey: 'platform-governance-$(GIT_BRANCH)branch-${{ parameters.targetPlatformEnvironment }}.tfstate'
+      serviceConnectionName: $(STAGE_SERVICE_CONNECTION)
+      serviceConnectionTfstate: $(SERVICE_CONNECTION_NAME_TFSTATE)
+      targetEnvironment: '${{ parameters.targetPlatformEnvironment }}'
+      destroyCommandOptions: '-var environment=${{ parameters.targetPlatformEnvironment }} -var gitbranch=$(GIT_BRANCH) -var-file="${{ parameters.targetPlatformEnvironment }}-$(GIT_BRANCH)branch.tfvars"'

@@ -1,0 +1,16 @@
+# Platform-Governance/configuration/shared-azure-devops-pipeline-vars.yml
+
+variables:
+  TERRAFORM_VERSION: '1.10.5'
+  ARM_USE_OIDC: 'true'
+  INFRA_NAME: 'platform-governance'
+  RESOURCE_GROUP_NAME_TERRAFORM_STATE: 'rg-azuredevops-pro'
+  STORAGE_ACCOUNT_NAME: 'sttfstateenterprisepro'
+  CONTAINER_NAME: 'citfstatefilespro'
+  FOLDER_WITH_TERRAFORM_FILES: '$(System.DefaultWorkingDirectory)/Platform-Governance/terraform-manifests'
+  ARTIFACTS_FOLDER_WITH_TERRAFORM_FILES: 'platform-governance-manifests-out'
+  FOLDER_WITH_TERRAFORM_FILES_AFTER_VALIDATION_STAGE: '$(Pipeline.Workspace)/$(ARTIFACTS_FOLDER_WITH_TERRAFORM_FILES)'
+  ARTIFACTS_FOLDER_WITH_TERRAFORM_FILES_AND_GENERATED_TERRAFORM_PLAN: 'platform-governance-generated-plan'
+  FOLDER_WITH_TERRAFORM_FILES_AND_GENERATED_TERRAFORM_PLAN_AFTER_PLAN_STAGE: '$(Pipeline.Workspace)/$(ARTIFACTS_FOLDER_WITH_TERRAFORM_FILES_AND_GENERATED_TERRAFORM_PLAN)'
+  ENG_ENVIRONMENT: 'eng'
+  PRO_ENVIRONMENT: 'pro'

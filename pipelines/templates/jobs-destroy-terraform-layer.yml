@@ -1,0 +1,58 @@
+# Reusable Azure DevOps Destroy Job Template for Reverse-Sequence Teardown
+
+parameters:
+- name: layerKey
+  type: string
+- name: displayLabel
+  type: string
+- name: workingDirectory
+  type: string
+- name: tfstateKey
+  type: string
+- name: serviceConnectionName
+  type: string
+- name: serviceConnectionTfstate
+  type: string
+- name: targetEnvironment
+  type: string
+- name: destroyCommandOptions
+  type: string
+- name: envVars
+  type: object
+  default: {}
+
+jobs:
+- deployment: Destroy_${{ parameters.layerKey }}
+  displayName: 'Destroy ${{ parameters.displayLabel }}'
+  environment: ${{ parameters.targetEnvironment }}
+  strategy:
+    runOnce:
+      deploy:
+        steps:
+        - checkout: self
+        - task: TerraformInstaller@1
+          displayName: 'Install Terraform'
+          inputs:
+            terraformVersion: $(TERRAFORM_VERSION)
+        - task: TerraformTaskV4@4
+          displayName: 'Terraform Init (Destroy)'
+          inputs:
+            provider: 'azurerm'
+            command: 'init'
+            backendServiceArm: ${{ parameters.serviceConnectionTfstate }}
+            backendAzureRmResourceGroupName: $(RESOURCE_GROUP_NAME_TERRAFORM_STATE)
+            backendAzureRmStorageAccountName: $(STORAGE_ACCOUNT_NAME)
+            backendAzureRmContainerName: $(CONTAINER_NAME)
+            backendAzureRmKey: ${{ parameters.tfstateKey }}
+            workingDirectory: ${{ parameters.workingDirectory }}
+        - task: TerraformTaskV4@4
+          displayName: 'Terraform Destroy (${{ parameters.displayLabel }})'
+          inputs:
+            provider: 'azurerm'
+            command: 'destroy'
+            workingDirectory: ${{ parameters.workingDirectory }}
+            environmentServiceNameAzureRM: ${{ parameters.serviceConnectionName }}
+            commandOptions: '${{ parameters.destroyCommandOptions }}'
+          env:
+            ${{ each pair in parameters.envVars }}:
+              ${{ pair.key }}: ${{ pair.value }}

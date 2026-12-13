@@ -12,7 +12,7 @@ azure_subscription_unitedstates  = "00000000-0000-0000-0000-000000000004" # Ente
 azure_subscription_europe        = "00000000-0000-0000-0000-000000000004" # Enterprise Production Subscription (a PRO subscription)
 deploy_Europe                    = true
 deploy_United_States             = false
-storage_account_replication_type = "GRS"
+storage_account_replication_type = "GZRS"
 client_names_europe = ["client7", "client2", "enterprise", "client8", "client9", "client10", "client11", "client12", "client13", "client14", "client15", "client16", "client17", "client18",
 "client19", "client20"]
 # Enterprise = internal use by Enterprise for testing purposes

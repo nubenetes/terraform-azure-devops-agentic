@@ -10,12 +10,14 @@
 # Service Plan
 ##################################
 resource "azurerm_service_plan" "App-Catalog_service_plan" {
-  for_each            = toset(var.client_names) # https://blog.gruntwork.io/terraform-tips-tricks-loops-if-statements-and-gotchas-f739bbae55f9
-  name                = "plan-${var.Enterprise_product}-${each.value}-${local.instance_environment}"
-  resource_group_name = azurerm_resource_group.App-Catalog_rg[each.key].name
-  location            = local.location
-  os_type             = "Linux"
-  sku_name            = var.plan_sku #"P1v2"
+  for_each               = toset(var.client_names) # https://blog.gruntwork.io/terraform-tips-tricks-loops-if-statements-and-gotchas-f739bbae55f9
+  name                   = "plan-${var.Enterprise_product}-${each.value}-${local.instance_environment}"
+  resource_group_name    = azurerm_resource_group.App-Catalog_rg[each.key].name
+  location               = local.location
+  os_type                = "Linux"
+  sku_name               = var.plan_sku #"P1v3"
+  zone_balancing_enabled = (var.environment == "pro" && var.enable_app_service_zone_balancing)
+  worker_count           = (var.environment == "pro" && var.enable_app_service_zone_balancing) ? 3 : null
   tags = merge(local.tags, {
     Client = "${each.key}"
     }
@@ -36,18 +38,23 @@ resource "azurerm_service_plan" "App-Catalog_service_plan" {
 # https://docs.microsoft.com/en-us/troubleshoot/azure/app-service/faqs-app-service-linux
 ############################################################################################################################
 resource "azurerm_linux_web_app" "App-Catalog" {
-  for_each            = toset(var.client_names) # https://blog.gruntwork.io/terraform-tips-tricks-loops-if-statements-and-gotchas-f739bbae55f9
-  name                = "app-omni-${var.Enterprise_product}-${each.value}-${local.instance_environment}"
-  location            = local.location
-  resource_group_name = azurerm_resource_group.App-Catalog_rg[each.key].name
-  service_plan_id     = azurerm_service_plan.App-Catalog_service_plan[each.key].id
-  https_only          = true
+  for_each                      = toset(var.client_names) # https://blog.gruntwork.io/terraform-tips-tricks-loops-if-statements-and-gotchas-f739bbae55f9
+  name                          = "app-omni-${var.Enterprise_product}-${each.value}-${local.instance_environment}"
+  location                      = local.location
+  resource_group_name           = azurerm_resource_group.App-Catalog_rg[each.key].name
+  service_plan_id               = azurerm_service_plan.App-Catalog_service_plan[each.key].id
+  https_only                    = true
+  public_network_access_enabled = !var.enable_private_endpoints
+  virtual_network_subnet_id     = var.enable_vnet_integration ? azurerm_subnet.App-Catalog_webapps[each.key].id : null
   tags = merge(local.tags, {
     Client = "${each.key}"
     }
   )
   site_config {
-    ftps_state = "Disabled"
+    ftps_state             = "Disabled"
+    minimum_tls_version    = "1.2"
+    http2_enabled          = true
+    vnet_route_all_enabled = var.enable_vnet_integration
     application_stack {
       docker_image_name        = "${var.app_docker_image}:${var.app_docker_image_tag}"
       docker_registry_url      = var.docker_registry
@@ -84,15 +91,13 @@ resource "azurerm_linux_web_app" "App-Catalog" {
   # For other language stacks, it's better to use app settings instead, because connection strings require special formatting in the variable keys in order to access the values.
   # }
   app_settings = {
-    AZURE_CLIENT_ID                 = azuread_application.App-Catalog[each.key].client_id
-    AZURE_CLIENT_SECRET             = azuread_application_password.App-Catalog[each.key].value
-    AZURE_TENANT_ID                 = var.aad_tenant_id
-    DOCKER_REGISTRY_SERVER_PASSWORD = var.secret_docker_registry_server_password
-    DOCKER_REGISTRY_SERVER_URL      = var.docker_registry
-    DOCKER_REGISTRY_SERVER_USERNAME = var.docker_registry_username
-    DOCKER_ENABLE_CI                = var.docker_enable_ci
-    K8_CLUSTER_NAME                 = var.k8s_cluster_name
-    K8_RESOURCE_GROUP               = var.k8s_resource_group
+    AZURE_CLIENT_ID     = azuread_application.App-Catalog[each.key].client_id
+    AZURE_CLIENT_SECRET = azuread_application_password.App-Catalog[each.key].value
+    AZURE_TENANT_ID     = var.aad_tenant_id
+    # DOCKER_REGISTRY_SERVER_* managed by site_config.application_stack in AzureRM v4
+    DOCKER_ENABLE_CI  = var.docker_enable_ci
+    K8_CLUSTER_NAME   = var.k8s_cluster_name
+    K8_RESOURCE_GROUP = var.k8s_resource_group
     #MONGO_URL                           = replace(mongodbatlas_advanced_cluster.cluster[each.key].connection_strings[0].standard_srv, "mongodb+srv://", "mongodb+srv://${var.mongodb_atlas_dbuser}:${var.secret_mongodb_atlas_dbuser_password}@")
     MONGO_URL      = replace(join("/", [mongodbatlas_advanced_cluster.cluster[each.key].connection_strings[0].standard_srv, "modb-${var.Enterprise_product}-${each.value}"]), "mongodb+srv://", "mongodb+srv://${var.mongodb_atlas_dbuser}:${var.secret_mongodb_atlas_dbuser_password}@")
     TENANT_ID      = var.aad_tenant_id
@@ -149,19 +154,24 @@ resource "azurerm_app_service_certificate_binding" "App-Catalog" {
 # https://enterprise.atlassian.net/wiki/spaces/DEV/pages/00000000
 #######################################################################################
 resource "azurerm_linux_web_app" "monitor_client" {
-  for_each            = toset(var.client_names) # https://blog.gruntwork.io/terraform-tips-tricks-loops-if-statements-and-gotchas-f739bbae55f9
-  name                = "app-monitor-client-${each.value}-${local.instance_environment}"
-  location            = local.location
-  resource_group_name = azurerm_resource_group.App-Catalog_rg[each.key].name
-  service_plan_id     = azurerm_service_plan.App-Catalog_service_plan[each.key].id
-  https_only          = true
+  for_each                      = toset(var.client_names) # https://blog.gruntwork.io/terraform-tips-tricks-loops-if-statements-and-gotchas-f739bbae55f9
+  name                          = "app-monitor-client-${each.value}-${local.instance_environment}"
+  location                      = local.location
+  resource_group_name           = azurerm_resource_group.App-Catalog_rg[each.key].name
+  service_plan_id               = azurerm_service_plan.App-Catalog_service_plan[each.key].id
+  https_only                    = true
+  public_network_access_enabled = !var.enable_private_endpoints
+  virtual_network_subnet_id     = var.enable_vnet_integration ? azurerm_subnet.App-Catalog_webapps[each.key].id : null
   tags = merge(local.tags, {
     Client = "${each.key}"
     }
   )
 
   site_config {
-    ftps_state = "Disabled"
+    ftps_state             = "Disabled"
+    minimum_tls_version    = "1.2"
+    http2_enabled          = true
+    vnet_route_all_enabled = var.enable_vnet_integration
     application_stack {
       docker_image_name        = "${var.prometheus_exporter_docker_image}:${var.prometheus_exporter_docker_image_tag}"
       docker_registry_url      = var.docker_registry
@@ -178,9 +188,7 @@ resource "azurerm_linux_web_app" "monitor_client" {
   #   # For other language stacks, it's better to use app settings instead, because connection strings require special formatting in the variable keys in order to access the values.
   # }
   app_settings = {
-    DOCKER_REGISTRY_SERVER_PASSWORD                = var.secret_docker_registry_server_password
-    DOCKER_REGISTRY_SERVER_URL                     = var.docker_registry
-    DOCKER_REGISTRY_SERVER_USERNAME                = var.docker_registry_username
+    # DOCKER_REGISTRY_SERVER_* managed by site_config.application_stack in AzureRM v4
     DOCKER_ENABLE_CI                               = var.docker_enable_ci
     MONGO_DB_DATABASE                              = "modb-${var.Enterprise_product}-${each.value}"
     MONGO_DB_URI                                   = replace(mongodbatlas_advanced_cluster.cluster[each.key].connection_strings[0].standard_srv, "mongodb+srv://", "mongodb+srv://${var.mongodb_atlas_dbuser}:${var.secret_mongodb_atlas_dbuser_password}@")

@@ -152,3 +152,75 @@ variable "service_principals_with_aad_aks_cluster_admin_role" {
     "sp-day2ops-Enterprise-devops",
   ]
 }
+
+variable "availability_zones" {
+  description = "Availability Zones for Multi-AZ AKS node pools"
+  type        = list(string)
+  default     = ["1", "2", "3"]
+}
+
+variable "aks_sku_tier" {
+  description = "AKS SKU tier ('Free', 'Standard', 'Premium'); auto-selects Standard in pro when empty"
+  type        = string
+  default     = ""
+}
+
+variable "aks_local_account_disabled" {
+  description = "Disable Kubernetes local accounts in favor of Entra ID RBAC"
+  type        = bool
+  default     = true
+}
+
+variable "aks_network_data_plane" {
+  description = "AKS network data plane ('cilium' or 'azure')"
+  type        = string
+  default     = "cilium"
+}
+
+variable "aks_network_policy" {
+  description = "AKS network policy ('cilium', 'azure', or 'calico')"
+  type        = string
+  default     = "cilium"
+}
+
+variable "aks_network_plugin_mode" {
+  description = "Set to 'overlay' for Azure CNI Overlay, or null for dynamic pod IP subnet mode"
+  type        = string
+  default     = null
+}
+
+variable "aks_pod_overlay_cidr" {
+  description = "Overlay pod CIDR when aks_network_plugin_mode = 'overlay'"
+  type        = string
+  default     = "10.244.0.0/16"
+}
+
+variable "enable_aks_defender" {
+  description = "Enable Microsoft Defender for Containers profile on AKS"
+  type        = bool
+  default     = false
+}
+
+variable "enable_hub_peering" {
+  description = "Opt-in VNet Peering to Regional Hub VNet"
+  type        = bool
+  default     = false
+}
+
+variable "hub_vnet_id" {
+  description = "Regional Hub VNet resource ID"
+  type        = string
+  default     = ""
+}
+
+variable "enable_forced_tunneling" {
+  description = "Opt-in Forced Tunneling UDR via Hub Azure Firewall"
+  type        = bool
+  default     = false
+}
+
+variable "hub_firewall_private_ip" {
+  description = "Hub Azure Firewall private IP next hop"
+  type        = string
+  default     = ""
+}

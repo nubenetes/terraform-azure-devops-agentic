@@ -16,13 +16,13 @@ resource "azurerm_kubernetes_cluster_node_pool" "spot" {
   orchestrator_version  = var.kubernetes_version
   os_type               = "Linux"
   os_disk_size_gb       = 64
-  zones                 = [1]
+  zones                 = var.availability_zones
   priority              = "Spot"
   eviction_policy       = "Delete"
   spot_max_price        = 0.5                                    # note: this is the "maximum" price
   vnet_subnet_id        = azurerm_subnet.aks_nodes_data_plane.id # (Optional) The ID of the Subnet where this Node Pool should exist. Changing this forces a new resource to be created.
-  pod_subnet_id         = azurerm_subnet.aks_pods_data_plane.id  # (Optional) The ID of the Subnet where the pods in the Node Pool should exist. Changing this forces a new resource to be created.
-  os_sku                = "AzureLinux"                           # https://www.hashicorp.com/blog/terraform-adds-support-azure-linux-container-host-azure-kubernetes-service
+  pod_subnet_id         = var.aks_network_plugin_mode == "overlay" ? null : azurerm_subnet.aks_pods_data_plane.id
+  os_sku                = "AzureLinux" # https://www.hashicorp.com/blog/terraform-adds-support-azure-linux-container-host-azure-kubernetes-service
   node_labels = {
     "kubernetes.azure.com/scalesetpriority" = "spot"
   }
