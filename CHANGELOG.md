@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.5.0-agentic] - 2026-12-13
+
+**Engineered & Verified by**: **Google Antigravity** using **Gemini 4 Carbon** and **Gemini 4 Hydrogen** (Complete IaC, DevSecOps & SRE Full Lifecycle Coverage: `Day 0` -> `Day 1` -> `Day 2 SRE` -> `Decommission`, **zero AVM modules**).
+
+### Added
+- **Day-0 Executable Foundation Bootstrap (`Day0-Bootstrap/`, `scripts/`, `pipelines/00-*`)**:
+  - Created the 10th Terraform root `Day0-Bootstrap/terraform-manifests/` backed by custom module `day0_foundation_module` (`03-tfstate-storage.tf`, `04-oidc-identities.tf`): provisions `rg-azuredevops-*`, `sttfstateenterprisepro` (`GZRS` in `pro`, `ZRS` in `eng`, TLS 1.2+, HTTPS-only, pure Entra ID auth `shared_access_key_enabled = false`, 30-day blob/container soft delete + versioning + change feed, optional `CanNotDelete` lock), private `citfstatefilespro` container, User Assigned Managed Identities (`devops_oidc`), non-deprecated `azurerm_federated_identity_credential` (`user_assigned_identity_id`) for Azure DevOps OIDC Service Connections, and RBAC `Storage Blob Data Contributor` assignments.
+  - Added `Day0-Bootstrap/terraform-manifests/tests/caf_waf_compliance.tftest.hcl` (6th native `terraform test` suite), idempotent operator script `scripts/day0-bootstrap-tfstate-and-oidc.sh`, and ongoing Day-0 governance pipeline `pipelines/00-day0-bootstrap-foundation-pipeline.yml`.
+- **Day-2 SRE Live Cloud Drift Detection & Unified 7-Layer StateOps (`pipelines/04-*`)**:
+  - Created `pipelines/04-day2-sre-drift-and-stateops-pipeline.yml` and reusable template `pipelines/templates/jobs-sre-layer-drift-and-stateops.yml`:
+    - Scheduled weekday (`cron: '0 5 * * 1-5'`) live Azure drift detection (`terraform plan -detailed-exitcode`) across all 7 CAF/WAF tiers, publishing drift report artifacts and raising Azure DevOps warnings on exit code `2`.
+    - Non-mutating `state-list-and-backup` mode (`terraform state list` + `terraform state pull` artifacts).
+    - Gated single-layer SRE break-glass surgery (`refresh-only`, `force-unlock`, `state-rm`, `state-import`) with mandatory pre-mutation `terraform state pull` snapshots, `ManualValidation@0` approval gates, OIDC auth, and masked `TF_VAR_` secrets.
+- **Extended Compliance Matrix & Documentation**:
+  - Added `Day0Bootstrap` (`10th` Terraform root, `6th` `terraform test` suite) to `pipelines/03-caf-waf-compliance-audit-pipeline.yml`.
+  - Updated `docs/413`, `docs/151`, `docs/113`, `README.md`, `GEMINI.md`, `.well-known/ai-context.md`, and `CHANGELOG.md` with the Full Lifecycle Mermaid diagram (`76` total Mermaid SVGs) and Day-0/Day-1/Day-2/Decommission runbooks.
+
 ## [2.4.2-agentic] - 2026-12-13
 
 **Automated & Verified by**: **Google Antigravity** using **Gemini 4 Carbon** and **Gemini 4 Hydrogen** (Full End-to-End Pipeline Automation of CAF-2026 & WAF-2026 Resources + Dedicated L7 WAF & Pipeline Wiring Diagrams).

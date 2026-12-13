@@ -1,0 +1,173 @@
+# Day-0 Foundation Bootstrap & Ongoing OIDC Identity Governance Pipeline
+# Validates, plans, and reconciles Day-0 Remote State Storage (GZRS, Entra Auth,
+# 30-day Soft Delete, CanNotDelete lock) and Azure DevOps OIDC Federated Credentials.
+# Initial chicken-and-egg creation runs scripts/day0-bootstrap-tfstate-and-oidc.sh;
+# subsequent lifecycle updates and OIDC FIC rotations run through this pipeline.
+
+trigger: none
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+parameters:
+- name: targetEnvironment
+  displayName: 'Day-0 Foundation Tier (eng or pro)'
+  type: string
+  default: 'pro'
+  values:
+  - 'eng'
+  - 'pro'
+- name: azdoOrganizationName
+  displayName: 'Azure DevOps Organization Slug (OIDC Subject Binding)'
+  type: string
+  default: 'enterprise-org'
+- name: azdoOrganizationGuid
+  displayName: 'Azure DevOps Organization GUID (vstoken.dev.azure.com Issuer)'
+  type: string
+  default: '00000000-0000-0000-0000-000000000000'
+- name: azdoProjectName
+  displayName: 'Azure DevOps Project Name'
+  type: string
+  default: 'Enterprise-Cloud-Platform'
+- name: enableResourceLocks
+  displayName: 'Enable CanNotDelete Lock on Production Remote State Storage'
+  type: boolean
+  default: true
+
+variables:
+  TERRAFORM_VERSION: '1.15.6'
+  ARM_USE_OIDC: 'true'
+  SERVICE_CONNECTION_NAME_TFSTATE: 'svccon-sharedinfra-devops'
+  RESOURCE_GROUP_NAME_TERRAFORM_STATE: 'rg-azuredevops-pro'
+  STORAGE_ACCOUNT_NAME: 'sttfstateenterprisepro'
+  CONTAINER_NAME: 'citfstatefilespro'
+  WORKING_DIR: '$(System.DefaultWorkingDirectory)/Day0-Bootstrap/terraform-manifests'
+  ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
+    GIT_BRANCH: 'main'
+  ${{ else }}:
+    GIT_BRANCH: 'develop'
+
+stages:
+- stage: Day0_ValidateAndTest
+  displayName: 'Day 0: Validate, Offline Test & Security Gates'
+  jobs:
+  - job: ValidateDay0
+    displayName: 'Validate Day0-Bootstrap & Run Compliance Tests'
+    steps:
+    - checkout: self
+    - task: TerraformInstaller@1
+      displayName: 'Install Terraform'
+      inputs:
+        terraformVersion: $(TERRAFORM_VERSION)
+    - bash: |
+        set -euo pipefail
+        terraform -chdir="$(WORKING_DIR)" init -backend=false -input=false
+        terraform -chdir="$(WORKING_DIR)" validate
+      displayName: 'Offline Init & Validate (Day0-Bootstrap)'
+    - template: templates/include-caf-waf-security-gates.yml
+      parameters:
+        workingDirectory: '$(WORKING_DIR)'
+        runTerraformTest: true
+        failOnSecurityFindings: ${{ eq(variables['Build.SourceBranchName'], 'main') }}
+
+- stage: Day0_ReconcileFoundation
+  displayName: 'Day 0: Plan, Approve & Reconcile Remote State and OIDC'
+  dependsOn: Day0_ValidateAndTest
+  condition: succeeded()
+  variables:
+  - group: DevOps-aks
+  jobs:
+  - job: PlanDay0
+    displayName: 'Speculative Plan (Day0-Bootstrap)'
+    steps:
+    - checkout: self
+    - task: TerraformInstaller@1
+      displayName: 'Install Terraform'
+      inputs:
+        terraformVersion: $(TERRAFORM_VERSION)
+    - task: AzureCLI@2
+      displayName: 'Terraform Plan Day-0 Foundation (OIDC)'
+      inputs:
+        azureSubscription: $(SERVICE_CONNECTION_NAME_TFSTATE)
+        scriptType: 'bash'
+        scriptLocation: 'inlineScript'
+        addSpnToEnvironment: true
+        inlineScript: |
+          set -euo pipefail
+          cd "$(WORKING_DIR)"
+          if grep -q '^\s*backend "azurerm"' providers.tf; then
+            terraform init -input=false \
+              -backend-config="resource_group_name=$(RESOURCE_GROUP_NAME_TERRAFORM_STATE)" \
+              -backend-config="storage_account_name=$(STORAGE_ACCOUNT_NAME)" \
+              -backend-config="container_name=$(CONTAINER_NAME)" \
+              -backend-config="key=day0-bootstrap.tfstate" \
+              -backend-config="use_oidc=true" \
+              -backend-config="use_azuread_auth=true"
+          else
+            terraform init -backend=false -input=false
+          fi
+          terraform plan \
+            -var-file="${{ parameters.targetEnvironment }}-$(GIT_BRANCH)branch.tfvars" \
+            -var="environment=${{ parameters.targetEnvironment }}" \
+            -var="gitbranch=$(GIT_BRANCH)" \
+            -var="azdo_organization_name=${{ parameters.azdoOrganizationName }}" \
+            -var="azdo_organization_guid=${{ parameters.azdoOrganizationGuid }}" \
+            -var="azdo_project_name=${{ parameters.azdoProjectName }}" \
+            -var="enable_resource_locks=${{ parameters.enableResourceLocks }}" \
+            -out="$(Build.ArtifactStagingDirectory)/day0.tfplan"
+    - task: PublishPipelineArtifact@1
+      displayName: 'Publish Day-0 Plan Artifact'
+      inputs:
+        targetPath: $(Build.ArtifactStagingDirectory)
+        artifactName: 'plan-day0-bootstrap'
+
+  - job: ApproveDay0
+    displayName: 'Day-0 Governance Approval Gate'
+    dependsOn: PlanDay0
+    pool: server
+    timeoutInMinutes: 1440
+    steps:
+    - task: ManualValidation@0
+      inputs:
+        notifyUsers: 'cloud-admin@example.com'
+        instructions: 'Review plan-day0-bootstrap artifact (tfstate GZRS storage and OIDC Federated Identity Credentials) before applying.'
+        onTimeout: 'reject'
+
+  - deployment: ApplyDay0
+    displayName: 'Apply Day-0 Foundation'
+    dependsOn: ApproveDay0
+    environment: ${{ parameters.targetEnvironment }}
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - checkout: self
+          - task: DownloadPipelineArtifact@2
+            inputs:
+              artifact: 'plan-day0-bootstrap'
+              path: $(Pipeline.Workspace)/day0-plan
+          - task: TerraformInstaller@1
+            inputs:
+              terraformVersion: $(TERRAFORM_VERSION)
+          - task: AzureCLI@2
+            displayName: 'Terraform Apply Day-0 Foundation'
+            inputs:
+              azureSubscription: $(SERVICE_CONNECTION_NAME_TFSTATE)
+              scriptType: 'bash'
+              scriptLocation: 'inlineScript'
+              addSpnToEnvironment: true
+              inlineScript: |
+                set -euo pipefail
+                cd "$(WORKING_DIR)"
+                if grep -q '^\s*backend "azurerm"' providers.tf; then
+                  terraform init -input=false \
+                    -backend-config="resource_group_name=$(RESOURCE_GROUP_NAME_TERRAFORM_STATE)" \
+                    -backend-config="storage_account_name=$(STORAGE_ACCOUNT_NAME)" \
+                    -backend-config="container_name=$(CONTAINER_NAME)" \
+                    -backend-config="key=day0-bootstrap.tfstate" \
+                    -backend-config="use_oidc=true" \
+                    -backend-config="use_azuread_auth=true"
+                else
+                  terraform init -backend=false -input=false
+                fi
+                terraform apply -input=false "$(Pipeline.Workspace)/day0-plan/day0.tfplan"
