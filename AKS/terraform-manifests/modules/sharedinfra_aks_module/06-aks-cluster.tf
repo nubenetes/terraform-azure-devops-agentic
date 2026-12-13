@@ -188,12 +188,12 @@ resource "azurerm_kubernetes_cluster" "aks_cluster" {
     #network_plugin      = "kubenet"   # If network_profile is not defined, kubenet profile will be used by default.
     network_plugin = "azure"
     # When network_plugin is set to azure - the vnet_subnet_id field in the default_node_pool block must be set and pod_cidr must not be set.
-    service_cidr = "10.0.0.0/19"
+    service_cidr = var.aks_service_cidr
     #pod_cidr = "10.244.0.0/16"
     #pod_cidr            = azurerm_subnet.aks_data_plane_pods.address_prefixes[0]
     #docker_bridge_cidr  = "172.17.0.1/16" # Default. You can reuse this range across different AKS clusters.
     # `docker_bridge_cidr` has been deprecated as the API no longer supports it and will be removed in version 4.0 of the provider.
-    dns_service_ip = "10.0.0.10"
+    dns_service_ip = var.aks_dns_service_ip
   }
 
   # AKS Cluster Tags

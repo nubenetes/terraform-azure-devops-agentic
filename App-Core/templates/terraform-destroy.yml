@@ -68,8 +68,6 @@ jobs:
             commandOptions: >
               -var environment=${{ parameters.environment }}
               -var gitbranch=$(GIT_BRANCH)
-              -var azure_subscription_unitedstates="00000000-0000-0000-0000-000000000000"
-              -var azure_subscription_europe="00000000-0000-0000-0000-000000000000"
               -var secret_appGatewayListenerSecure="ANY_VALUE_DIFFERENT_FROM_EMPTY_IS_VALID"
               -var secret_docker_registry_server_password="ANY_VALUE_DIFFERENT_FROM_EMPTY_IS_VALID"
               -var secret_mongodb_atlas_public_key=$(mongodb-atlas-Enterprisedevtest-public-key)
@@ -93,8 +91,6 @@ jobs:
             commandOptions: >
               -var environment=${{ parameters.environment }}
               -var gitbranch=$(GIT_BRANCH)
-              -var azure_subscription_unitedstates="00000000-0000-0000-0000-000000000000"
-              -var azure_subscription_europe="00000000-0000-0000-0000-000000000000"
               -var secret_appGatewayListenerSecure="ANY_VALUE_DIFFERENT_FROM_EMPTY_IS_VALID"
               -var secret_docker_registry_server_password="ANY_VALUE_DIFFERENT_FROM_EMPTY_IS_VALID"
               -var secret_mongodb_atlas_public_key=$(mongodb-atlas-Enterprisedevtest-public-key)
@@ -118,8 +114,6 @@ jobs:
             commandOptions: >
               -var environment=${{ parameters.environment }}
               -var gitbranch=$(GIT_BRANCH)
-              -var azure_subscription_unitedstates="00000000-0000-0000-0000-000000000000"
-              -var azure_subscription_europe="00000000-0000-0000-0000-000000000000"
               -var secret_appGatewayListenerSecure="ANY_VALUE_DIFFERENT_FROM_EMPTY_IS_VALID"
               -var secret_docker_registry_server_password="ANY_VALUE_DIFFERENT_FROM_EMPTY_IS_VALID"
               -var secret_mongodb_atlas_public_key=$(mongodb-atlas-Enterprise-public-key)

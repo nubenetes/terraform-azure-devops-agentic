@@ -8,6 +8,6 @@ locals {
     CostCentre  = "C1234" # Example
   }
   gitbranch      = (var.gitbranch != "main") ? "d" : "" # d = develop branch , "" = main branch
-  dns_child_zone = "${local.gitbranch}${var.dns_child_zone}"
+  dns_child_zone = (local.gitbranch == "d" && startswith(var.dns_child_zone, "d")) ? var.dns_child_zone : "${local.gitbranch}${var.dns_child_zone}"
   dns_zone       = "${local.dns_child_zone}.${var.dns_parent_zone}"
 }

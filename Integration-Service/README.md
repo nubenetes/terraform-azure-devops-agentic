@@ -97,17 +97,17 @@ Two possible solutions:
 | Storage-Node 	| on-premise (1 per client) 	| Third Party 	| NA 	| NA 	| No 	| NA 	| NA 	| - Integration-Service On-Premise 	| Core-Data Node (i.e. Storage-Node or edge_system) - Storage Unit with Images 	|
 | Customer's browser 	| on-premise<br>Internet 	| Enterprise 	| NA 	| NA 	| NA 	| NA 	| NA 	| - App-Core Frontend 	| Runs App-Core Frontend JavaScript 	|
 | Azure AD 	| Azure 	| Microsoft 	| Identity as a Service (IDaaS) 	| Yes 	| Yes 	| Yes 	| NA 	| NA 	| Azure Active Directory (AAD)<br><br>Azure AD is a multi-tenant cloud-based identity and access management solution for the Azure platform. Azure AD is great at managing user access to cloud applications 	|
-| App Gateway 	| Azure 	| Microsoft 	| IaaS <br>coreVNet (127.0.0.1/24) 	| App Gateway 	| No 	| Yes 	| rg-core 	| - App-Core Frontend 	| Multi-tenant (shared between App-Core clients) 	|
-| App-Core Frontend 	| Azure 	| Enterprise 	| IaaS<br>coreVNet (127.0.0.1/24) 	| Azure App Service 	| No 	| yes 	| rg-core 	| - Integration-Service On-Cloud<br>- App-Core Backend 	| Multi-tenant (shared between App-Core clients) 	|
-| App-Core Backend 	| Azure 	| Enterprise 	| IaaS <br>AKSComputationcoreVNet (127.0.0.1/24) 	| AKS (cluster 1) 	| No 	| yes 	| rg-aks-computation-core<br><br>rg-aks-computation-node-core 	| - Azure-Key-Vault<br>- MongoDB Cloud<br>- AKS (App-Core Backend) 	| Kubernetes cluster with computational workload 	|
-| Integration-Service-Cloud 	| Azure 	| Enterprise 	| IaaS<br>coreVNet (127.0.0.1/24) 	| Azure App Service 	| No 	| Yes 	| rg-core 	| - Azure Files<br>- MongoDB Cloud<br>- Azure-Key-Vault<br>- Omni 	| Enterprise Data Universal Connector, Services running on Azure 	|
+| App Gateway 	| Azure 	| Microsoft 	| IaaS <br>coreVNet (10.10.0.0/24) 	| App Gateway 	| No 	| Yes 	| rg-core 	| - App-Core Frontend 	| Multi-tenant (shared between App-Core clients) 	|
+| App-Core Frontend 	| Azure 	| Enterprise 	| IaaS<br>coreVNet (10.10.0.0/24) 	| Azure App Service 	| No 	| yes 	| rg-core 	| - Integration-Service On-Cloud<br>- App-Core Backend 	| Multi-tenant (shared between App-Core clients) 	|
+| App-Core Backend 	| Azure 	| Enterprise 	| IaaS <br>AKSComputationcoreVNet (10.240.0.0/16) 	| AKS (cluster 1) 	| No 	| yes 	| rg-aks-computation-core<br><br>rg-aks-computation-node-core 	| - Azure-Key-Vault<br>- MongoDB Cloud<br>- AKS (App-Core Backend) 	| Kubernetes cluster with computational workload 	|
+| Integration-Service-Cloud 	| Azure 	| Enterprise 	| IaaS<br>coreVNet (10.10.0.0/24) 	| Azure App Service 	| No 	| Yes 	| rg-core 	| - Azure Files<br>- MongoDB Cloud<br>- Azure-Key-Vault<br>- Omni 	| Enterprise Data Universal Connector, Services running on Azure 	|
 | Azure-Key-Vault 	| Azure 	| Microsoft 	| PaaS 	| Azure Key Vault (Managed Service) 	| Yes 	| No 	| rg-core 	| NA 	| Vault with secrets 	|
 | Container Registry 	| Azure 	| Microsoft 	| PaaS 	| Azure Container Registry 	| Yes 	| Yes 	| rg-infrastructure-core 	| - 	| Private Container Registry 	|
 | MongoDB 	| Azure 	| MongoDB 	| MongoDB’s PaaS Service (Managed Service with public IP) 	| VNET with MongoDB  (cloud.mongodb.com) 	| Yes 	| Yes 	| NA (managed by cloud.mongodb.com) 	| NA 	| NoSQL Database. Where config is saved and grabbed from every several minutes. To be replaced by Azure CosmoDB in the near future. 	|
 | File Share (SMB) 	| Azure 	| Microsoft 	| PaaS Service (public IP) 	| Azure Files (Azure Managed Service) 	| Yes 	| No 	| rg-core 	| NA 	| An Azure Storage Service within an Azure Storage Account 	|
 | Storage Account 	| Azure 	| Microsoft 	| PaaS Service (public IP) 	| Azure Storage Account 	| Yes 	| Yes 	| rg-core 	| NA 	| Shared between several clients (multi-tenant) 	|
 | Blob File with Integration-Service On-Premise installer 	| Azure 	| Microsoft 	| PaaS Service (public IP) 	| Azure Storage Account 	| Yes 	| No 	| rg-core 	| NA 	| An Azure Storage Service within an Azure Storage Account 	|
-| Monitoring Dashboard 	| Azure 	| Third Party (Open Source) 	| IaaS<br>AksDashboardcoreVNet (127.0.0.1/24) 	| AKS (cluster 2) 	| Yes 	| Yes 	| rg-aks-monitoring-core<br><br>rg-aks-monitoring-node-core 	| NA 	| Monitoring Dashboard (Prometheus + Grafana + Logs/ELK/EFK) 	|
+| Monitoring Dashboard 	| Azure 	| Third Party (Open Source) 	| IaaS<br>AksDashboardcoreVNet (10.240.0.0/16) 	| AKS (cluster 2) 	| Yes 	| Yes 	| rg-aks-monitoring-core<br><br>rg-aks-monitoring-node-core 	| NA 	| Monitoring Dashboard (Prometheus + Grafana + Logs/ELK/EFK) 	|
 | Omni 	| Azure 	| Enterprise 	| - 	| ? 	| - 	| - 	| - 	| NA 	| Enterprise Product 	|
 | Azure DevOps Pipeline 	| Azure 	| Microsoft (Azure DevOps)<br><br>Enterprise (Pipeline) 	| PaaS Service (Managed Service with Public IP).<br><br>A **‘service user’ Personal Access Token** is required to trigger this Pipeline via an API REST Call from App-Core Portal (automation outside pipelines) 	| NA 	| Yes 	| Yes 	| NA 	| - Azure DevOps Git Repo<br>- Azure Artifacts<br>- Any Azure Subscription via an **Azure Service Connection** (SP) 	| - A fully automated pipeline that builds a custom Integration-Service On-Premise installer per client.<br>- **There is no Service Account in Azure DevOps and we need to create an additional user and use PAT token to make automation outside pipelines.**<br>- This pipeline is triggered by customers from App-Core Portal 	|
 | Azure Repos 	| Azure 	| PaaS Service (public IP) 	| NA 	| NA 	| NA 	| Yes 	| NA 	| NA 	| - Git Repos<br>- Belongs to Azure Devops 	|
@@ -145,7 +145,7 @@ Authentication Procedure based on Azure AD Application Security:
 
 - [Inno Setup](https://jrsoftware.org/isinfo.php): Setup manually by an user with permissions in your Azure DevOps Organization (see [Requirements](#requirements)).
 - [winSW](https://github.com/winsw/winsw): Downloaded by the pipeline
-- [JRE 11](https://github.com/adoptium/temurin11-binaries/releases/download/jdk-127.0.0.1%2B1/OpenJDK11U-jre_x64_windows_hotspot_11.0.14.1_1.zip): Downloaded by the pipeline
+- [JRE 11](https://github.com/adoptium/temurin11-binaries/releases/download/jdk-11.0.14.1%2B1/OpenJDK11U-jre_x64_windows_hotspot_11.0.14.1_1.zip): Downloaded by the pipeline
 - [Jinja2-cli](https://pypi.org/project/jinja2-cli/)
 
 ## Environments

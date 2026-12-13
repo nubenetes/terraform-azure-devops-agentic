@@ -1,4 +1,4 @@
-# https://www.agrenpoint.com/azcli-adscope/
+﻿# https://www.agrenpoint.com/azcli-adscope/
 # https://medium.com/medialesson/create-azure-active-directory-app-registration-with-azure-cli-3241aa3824c5
 
 # https://github.com/microsoftgraph/msgraph-sdk-powershell
@@ -128,7 +128,7 @@ $spObjConv.objectId
 
 # Grants after the SP is created:
 Write-Host "Grants once the SP is created: az ad app permission grant"
-az ad app permission grant --id $app.appId --api 00000000-0000-0000-0000-000000000000
+az ad app permission grant --id $app.appId --api 00000003-0000-0000-c000-000000000000
 
 Write-Host "az ad app permission list --id"
 az ad app permission list --id $app.appId

@@ -40,7 +40,7 @@ resource "azurerm_virtual_network" "aks_vnet" {
   name                = "aks-vnet-${local.environment}"
   location            = azurerm_resource_group.rg_aks.location
   resource_group_name = azurerm_resource_group.rg_aks.name
-  address_space       = ["10.0.0.0/8"]
+  address_space       = [var.aks_vnet_cidr]
 }
 
 ############################################################
@@ -52,7 +52,7 @@ resource "azurerm_subnet" "aks_api_server" {
   name                 = "aks-control-plane-pods-subnet-${local.environment}"
   virtual_network_name = azurerm_virtual_network.aks_vnet.name
   resource_group_name  = azurerm_resource_group.rg_aks.name
-  address_prefixes     = ["10.1.0.0/28"]
+  address_prefixes     = [var.aks_api_server_subnet_cidr]
   delegation {
     name = "delegation"
 
@@ -80,13 +80,13 @@ resource "azurerm_subnet" "aks_nodes_data_plane" {
   name                 = "aks-data-plane-nodes-subnet-${local.environment}"
   virtual_network_name = azurerm_virtual_network.aks_vnet.name
   resource_group_name  = azurerm_resource_group.rg_aks.name
-  address_prefixes     = ["10.0.32.0/19"] # To allow plenty of room for growth while reducing the total number of addresses to a manageable level, we choose a 19-bit netmask that provides 8,192 addresses
+  address_prefixes     = [var.aks_nodes_subnet_cidr] # To allow plenty of room for growth while reducing the total number of addresses to a manageable level, we choose a 19-bit netmask that provides 8,192 addresses
 }
 resource "azurerm_subnet" "aks_pods_data_plane" {
   name                 = "aks-data-plane-pods-subnet-${local.environment}"
   virtual_network_name = azurerm_virtual_network.aks_vnet.name
   resource_group_name  = azurerm_resource_group.rg_aks.name
-  address_prefixes     = ["10.0.64.0/19"] # To allow plenty of room for growth while reducing the total number of addresses to a manageable level, we choose a 19-bit netmask that provides 8,192 addresses
+  address_prefixes     = [var.aks_pods_subnet_cidr] # To allow plenty of room for growth while reducing the total number of addresses to a manageable level, we choose a 19-bit netmask that provides 8,192 addresses
 }
 
 # Network Profile

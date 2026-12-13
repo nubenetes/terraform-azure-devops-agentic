@@ -1,4 +1,4 @@
-# https://www.agrenpoint.com/azcli-adscope/
+﻿# https://www.agrenpoint.com/azcli-adscope/
 # https://medium.com/medialesson/create-azure-active-directory-app-registration-with-azure-cli-3241aa3824c5
 
 # https://github.com/microsoftgraph/msgraph-sdk-powershell
@@ -116,11 +116,11 @@ $spName
 
 ####################################################################################################################
 # OPTION 2:
-$graphId = '00000000-0000-0000-0000-000000000000'      # Microsoft Graph ID
+$graphId = '00000003-0000-0000-c000-000000000000'      # Microsoft Graph ID
 Write-Host "graphId var:"
 $graphId
 
-$userRead = '00000000-0000-0000-0000-000000000000'   # User.Read - Microsoft Graph Delegated API Permissions 
+$userRead = 'e1fe6dd8-ba31-4d61-89e7-88639da4683d'   # User.Read - Microsoft Graph Delegated API Permissions 
 Write-Host "userRead var:"
 $userRead
 
@@ -197,7 +197,7 @@ $spObjConv.objectId
 ""
 # Grants after the SP is created:
 Write-Host "Grants once the SP is created: az ad app permission grant"
-az ad app permission grant --id $app.appId --api 00000000-0000-0000-0000-000000000000
+az ad app permission grant --id $app.appId --api $graphId
 ""
 ""
 ""

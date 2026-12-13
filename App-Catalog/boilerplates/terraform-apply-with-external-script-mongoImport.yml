@@ -156,7 +156,7 @@ jobs:
         echo $(mongodb_atlas_database_name)
         echo $(mongodb_atlas_dbadmin)
       displayName: Show vars
-    - template: include-import-mongodb-collections-from-bitbucket.yml       # Template reference
+    - template: ../templates/include-import-mongodb-collections-from-bitbucket.yml       # Template reference
       parameters:
         mongodb_connection_strings: $(mongodb_connection_strings)
         mongodb_atlas_database_name: $(mongodb_atlas_database_name)

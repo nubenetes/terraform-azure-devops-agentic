@@ -65,8 +65,6 @@ jobs:
               -var environment=${{ parameters.environment }}
               -var gitbranch=$(GIT_BRANCH)
               -var ssh_public_key=$(sshkey.secureFilePath)
-              -var azure_subscription_unitedstates="00000000-0000-0000-0000-000000000000"
-              -var azure_subscription_europe="00000000-0000-0000-0000-000000000000"
               -var secret_aks_kube_config_host_europe=$(aks-deng-kube-config-host)
               -var secret_aks_kube_admin_config_client_certificate_europe=$(aks-deng-kube-config-client-certificate)
               -var secret_aks_kube_admin_config_client_key_europe=$(aks-deng-kube-config-client-key)
@@ -87,8 +85,6 @@ jobs:
               -var environment=${{ parameters.environment }}
               -var gitbranch=$(GIT_BRANCH)
               -var ssh_public_key=$(sshkey.secureFilePath)
-              -var azure_subscription_unitedstates="00000000-0000-0000-0000-000000000000"
-              -var azure_subscription_europe="00000000-0000-0000-0000-000000000000"
               -var secret_aks_kube_config_host_europe=$(aks-eng-kube-config-host)
               -var secret_aks_kube_admin_config_client_certificate_europe=$(aks-eng-kube-config-client-certificate)
               -var secret_aks_kube_admin_config_client_key_europe=$(aks-eng-kube-config-client-key)
@@ -109,8 +105,6 @@ jobs:
               -var environment=${{ parameters.environment }}
               -var gitbranch=$(GIT_BRANCH)
               -var ssh_public_key=$(sshkey.secureFilePath)
-              -var azure_subscription_unitedstates="00000000-0000-0000-0000-000000000000"
-              -var azure_subscription_europe="00000000-0000-0000-0000-000000000000"
               -var secret_aks_kube_config_host_europe=$(aks-pro-kube-config-host)
               -var secret_aks_kube_admin_config_client_certificate_europe=$(aks-pro-kube-config-client-certificate)
               -var secret_aks_kube_admin_config_client_key_europe=$(aks-pro-kube-config-client-key)

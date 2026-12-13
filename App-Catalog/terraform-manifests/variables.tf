@@ -19,6 +19,11 @@ variable "azure_subscription" {
   type        = string
   default     = "00000000-0000-0000-0000-000000000000" # Enterprise DevOps Subscription
 }
+variable "azure_subscription_manualinfra" {
+  description = "Azure Subscription ID hosting shared manual infrastructure (wildcard certificates Key Vault and top-level DNS zone)"
+  type        = string
+  default     = "00000000-0000-0000-0000-000000000000"
+}
 
 
 #################################

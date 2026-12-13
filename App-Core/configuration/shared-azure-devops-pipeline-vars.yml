@@ -6,7 +6,7 @@ variables:
   ARM_USE_OIDC: 'true'
   INFRA_NAME: 'appcore'
   RESOURCE_GROUP_NAME_TERRAFORM_STATE: 'rg-azuredevops-pro'
-  STORAGE_ACCOUNT_NAME: 'sttfstateEnterprisepro'
+  STORAGE_ACCOUNT_NAME: 'sttfstateenterprisepro'
     # Applied settings in Azure Portal - Create a storage account:
     # Standard
     # Geo-zone-redundant storage (GZRS): Optimal data protection solution that includes the offering of both GRS and ZRS. Recommended for critical data scenarios.

@@ -65,8 +65,6 @@ jobs:
               -var environment=${{ parameters.environment }}
               -var gitbranch=$(GIT_BRANCH)
               -var ssh_public_key=$(sshkey.secureFilePath)
-              -var azure_subscription_unitedstates="00000000-0000-0000-0000-000000000000"
-              -var azure_subscription_europe="00000000-0000-0000-0000-000000000000"
         - task: TerraformTaskV4@4
           condition: and(eq(variables['TERRAFORM_ENV'], 'eng'),eq(variables['Build.SourceBranchName'],'main'))
           displayName: Terraform Destroy Main ENG (Enterprise DevTest Subscr)
@@ -79,8 +77,6 @@ jobs:
               -var environment=${{ parameters.environment }}
               -var gitbranch=$(GIT_BRANCH)
               -var ssh_public_key=$(sshkey.secureFilePath)
-              -var azure_subscription_unitedstates="00000000-0000-0000-0000-000000000000"
-              -var azure_subscription_europe="00000000-0000-0000-0000-000000000000"
         - task: TerraformTaskV4@4
           displayName: Terraform Destroy Main PRO (Enterprise Production Subscr)
           condition: and(eq(variables['TERRAFORM_ENV'], 'pro'),eq(variables['Build.SourceBranchName'],'main'))
@@ -93,5 +89,3 @@ jobs:
               -var environment=${{ parameters.environment }}
               -var gitbranch=$(GIT_BRANCH)
               -var ssh_public_key=$(sshkey.secureFilePath)
-              -var azure_subscription_unitedstates="00000000-0000-0000-0000-000000000000"
-              -var azure_subscription_europe="00000000-0000-0000-0000-000000000000"

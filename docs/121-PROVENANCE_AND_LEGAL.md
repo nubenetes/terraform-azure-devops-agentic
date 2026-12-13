@@ -6,11 +6,11 @@
 
 ---
 
-##  Table of Contents
+## 📑 Table of Contents
 
 - [1. Context and Origins](#1-context-and-origins)
     - [1.1 Why this course was a Strategic Choice](#11-why-this-course-was-a-strategic-choice)
-    - [1.2 The "Human-Crafted" Quality Benchmark and AI-Enhanced Documentation](#12-the-human-crafted-quality-benchmark-and-ai-enhanced-documentation)
+    - [1.2 The "Human-Crafted" Quality Benchmark and AI Model Provenance](#12-the-human-crafted-quality-benchmark-and-ai-model-provenance)
     - [1.3 Official Ecosystem Standards](#13-official-ecosystem-standards)
     - [1.4 Community and Expert Thought Leadership](#14-community-and-expert-thought-leadership)
     - [1.5 Strategic Tools and Providers](#15-strategic-tools-and-providers)
@@ -48,13 +48,13 @@ Integrating the patterns from Kalyan Reddy Daida's masterclass years ago was a d
 
 **Intent:** The code in this repository was originally adapted, extended, and hardened based on the patterns taught in the first version of the course. While the course has since been updated, this repository remains a solid reference for enterprise-grade AKS automation as it was specifically designed to exceed the basic requirements of the time.
 
-### 1.2 The "Human-Crafted" Quality Benchmark and AI-Enhanced Documentation
-In an era dominated by **AI-generated code** and automated agents, this repository stands as a benchmark for **Hand-Crafted Technical Excellence**. We aim to foster technical quality and serve as a pure reference for Terraform projects by emphasizing:
-*   **No AI for Code Development:** The development, architectural design, and core logic of this repository were executed **entirely without the use of AI assistants or LLM-based tools**. Every line of Terraform and YAML is the result of deliberate human engineering and deep technical reasoning.
-*   **AI-Enhanced Documentation (Post-Development):** Following the completion of the code base, modern AI agents and tools (including **Gemini CLI**, **NotebookLM**, and others) have been utilized to synthesize, refine, and generate high-fidelity documentation (README.md, `docs/` inventory), video summaries, and architectural visualizations.
-*   **Optimized for Humans:** By avoiding "hallucinations" in the core logic, this code is optimized for **clarity, maintenance, and auditability**. We have established robust, simple, and secure pillars that are easy for third parties to understand, maintain, and evolve.
-*   **Strategic Referent:** This repo is designed to be a reliable foundation—a "Gold Standard"—demonstrating that manual optimization remains the safest path for building mission-critical enterprise infrastructure, even when subsequently documented or analyzed by modern AI agents.
-*   **Architectural Modularity:** We have prioritized **decoupled modules** over monolithic scripts. This granularity allows for "surgical" updates and localized troubleshooting, reflecting a human-centric approach to system reliability.
+### 1.2 The "Human-Crafted" Quality Benchmark and AI Model Provenance
+The foundational architecture in [`nubenetes/terraform-azure-devops`](https://github.com/nubenetes/terraform-azure-devops) originated as a **Human-Crafted Infrastructure Reference** engineered manually and validated in a live enterprise Azure environment:
+*   **Human-Engineered Ancestor Codebase:** Every foundational Terraform module and Azure DevOps pipeline in the upstream origin repository (`v1.0.0`–`v1.8.13`) was engineered manually without LLM code generation, prioritizing clarity, auditability, and decoupled modularity.
+*   **Upstream Documentation, Media, and IPAM Alignment:** Vision 2026 technical manuals, architectural infographics, video/podcast series, and functional IPAM documentation on the origin baseline were refined using **Gemini CLI** (**Gemini 2.5 Pro**, **Gemini 2.5 Flash**), **Google NotebookLM**, and **Claude Opus 4.8**.
+*   **Agentic Blueprint Generation (`v2.0.0-agentic`–`v2.1.0-agentic`, September–October 2026):** This modernized repository (`nubenetes/terraform-azure-devops-agentic`) was generated and brought to 100% `.tfvars` origin parity by **Google Antigravity** using **Gemini 3.8 Flash** (`Terraform >= 1.9`, `AzureRM ~> 4.0`, `AzureAD ~> 3.0`, `MongoDB Atlas ~> 1.25.0`, OIDC Workload Identity).
+*   **Comprehensive Real-Azure Readiness Review and Remediation (`v2.2.0-agentic`, December 2026):** Every stack, module, pipeline template, and diagram in this repository was audited and remediated in **Google Antigravity** using **Gemini 4 Carbon** and **Gemini 4 Hydrogen**—resolving the Cosmos DB PoC module validation errors, parameterizing non-overlapping `10.240.0.0/16` AKS IPAM, restoring zeroed Microsoft Entra ID and Defender for Cloud GUIDs, enforcing lowercase Azure resource naming, and scrubbing residual non-synthetic tokens from full Git history.
+*   **Architectural Modularity:** Decoupled child modules (`Shared-Infra`, `AKS`, `Day2-ops`, `App-Users`, `App-Catalog`, `App-Core`, `App-Core/poc-cosmosdb-mongo`) remain isolated by domain state boundaries so teams can audit, plan, and test each layer independently before live cloud execution.
 
 ### 1.3 Official Ecosystem Standards
 *   **[Microsoft Azure Cloud Adoption Framework (CAF)](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/):** We heavily follow CAF standards for **Resource Naming Conventions** and **Tagging Strategies**. The logic in `variables.tf` regarding region codes (e.g., `CUS`, `WUS2`) is a direct implementation of [CAF best practices](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/azure-best-practices/resource-naming) to ensure global consistency.

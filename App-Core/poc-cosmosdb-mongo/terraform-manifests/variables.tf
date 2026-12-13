@@ -12,6 +12,11 @@ variable "azure_subscription_europe" {
   type        = string
   default     = "00000000-0000-0000-0000-000000000000" # Enterprise DevOps Subscription
 }
+variable "azure_subscription_manualinfra" {
+  description = "Azure Subscription ID hosting shared manual infrastructure (wildcard certificates Key Vault and top-level DNS zone)"
+  type        = string
+  default     = "00000000-0000-0000-0000-000000000000"
+}
 
 #################################
 # Azure Location
@@ -94,21 +99,21 @@ variable "aad_tenant_id" {
 variable "vnet_cidr" {
   description = "VNet CIDR"
   type        = string
-  default     = "10.40.25.0/24"
+  default     = "10.10.0.0/24"
 }
 
-# % sipcalc 10.40.25.0/24 -s 26
-# -[ipv4 : 10.40.25.0/24] - 0
+# % sipcalc 10.10.0.0/24 -s 26
+# -[ipv4 : 10.10.0.0/24] - 0
 #
 # [Split network]
-# Network			- 10.40.25.0      - 10.40.25.63
-# Network			- 10.40.25.64     - 10.40.25.127
-# Network			- 10.40.25.128    - 10.40.25.191
-# Network			- 10.40.25.192    - 10.40.25.255
+# Network			- 10.10.0.0      - 10.10.0.63
+# Network			- 10.10.0.64     - 10.10.0.127
+# Network			- 10.10.0.128    - 10.10.0.191
+# Network			- 10.10.0.192    - 10.10.0.255
 variable "subnet_cidr" {
   description = "Subnet CIDR"
   type        = string
-  default     = "10.40.25.0/26"
+  default     = "10.10.0.0/26"
 }
 # variable "subnet_cidr_2" {
 #   description = "Subnet CIDR 2"

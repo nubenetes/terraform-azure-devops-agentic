@@ -23,6 +23,16 @@ resource "azuread_service_principal" "msgraph" {
   # When false, an import error will be raised for any pre-existing service principal.
 }
 
+resource "azuread_service_principal" "keyvault" {
+  client_id    = data.azuread_application_published_app_ids.well_known.result.AzureKeyVault
+  use_existing = true
+}
+
+resource "azuread_service_principal" "storage" {
+  client_id    = data.azuread_application_published_app_ids.well_known.result.AzureStorage
+  use_existing = true
+}
+
 ##################################
 # Frotends - SPA
 ##################################

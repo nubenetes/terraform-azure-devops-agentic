@@ -1,4 +1,4 @@
-# https://www.agrenpoint.com/azcli-adscope/
+﻿# https://www.agrenpoint.com/azcli-adscope/
 # https://medium.com/medialesson/create-azure-active-directory-app-registration-with-azure-cli-3241aa3824c5
 
 # https://github.com/microsoftgraph/msgraph-sdk-powershell
@@ -145,7 +145,7 @@ Start-Sleep -Seconds 10
 #
 # https://docs.microsoft.com/en-us/cli/azure/ad/app/permission?view=azure-cli-latest#az-ad-app-permission-add
 # To get available permissions of the resource app, run (Microsoft Graph):
-#    az ad sp show --id 00000000-0000-0000-0000-000000000000
+#    az ad sp show --id 00000003-0000-0000-c000-000000000000
 # Application permissions under the appRoles property correspond to Role in --api-permissions. 
 # Delegated permissions under the oauth2Permissions property correspond to Scope in --api-permissions.
 #
@@ -153,19 +153,19 @@ Start-Sleep -Seconds 10
 
 
 Write-Host "az ad app permission add: Add Microsoft Graph application permission - Application.ReadWrite.All (Read and write all applications)"
-az ad app permission add --id $app.appId --api 00000000-0000-0000-0000-000000000000 --api-permissions 00000000-0000-0000-0000-000000000000=Role
+az ad app permission add --id $app.appId --api 00000003-0000-0000-c000-000000000000 --api-permissions 1bfefb4e-e0b5-418b-a88f-73c46d2cc8e9=Role
 Write-Host "az ad app permission add: Add Microsoft Graph application permission - Directory.ReadWrite.All (Read and write directory data)"
-az ad app permission add --id $app.appId --api 00000000-0000-0000-0000-000000000000 --api-permissions 00000000-0000-0000-0000-000000000000=Role
+az ad app permission add --id $app.appId --api 00000003-0000-0000-c000-000000000000 --api-permissions 19dbc75e-c2e2-444c-a770-ec69d8559fc7=Role
 Write-Host "az ad app permission add: Add Microsoft Graph application permission - Application.ReadWrite.OwnedBy (Manage apps that this app creates or owns)"
-az ad app permission add --id $app.appId --api 00000000-0000-0000-0000-000000000000 --api-permissions 00000000-0000-0000-0000-000000000000=Role
+az ad app permission add --id $app.appId --api 00000003-0000-0000-c000-000000000000 --api-permissions 18a4783c-866b-4cc7-a460-3d5e5662c884=Role
 Write-Host "az ad app permission add: Add Microsoft Graph application permission -  CustomSecAttributeDefinition.ReadWrite.All (Read and write custom security attribute definitions)"
-az ad app permission add --id $app.appId --api 00000000-0000-0000-0000-000000000000 --api-permissions 00000000-0000-0000-0000-000000000000=Role
+az ad app permission add --id $app.appId --api 00000003-0000-0000-c000-000000000000 --api-permissions 12338004-21f4-4896-bf5e-b75dfaf1016d=Role
 Write-Host "az ad app permission add: Add Microsoft Graph application permission - CustomSecAttributeAssignment.ReadWrite.All (Read and write custom security attribute assignments)"
-az ad app permission add --id $app.appId --api 00000000-0000-0000-0000-000000000000 --api-permissions 00000000-0000-0000-0000-000000000000=Role
+az ad app permission add --id $app.appId --api 00000003-0000-0000-c000-000000000000 --api-permissions de89b5e4-5b8f-48eb-8925-29c2b33bd8bd=Role
 Write-Host "az ad app permission add: Add Microsoft Graph application permission - AppRoleAssignment.ReadWrite.All (Manage app permission grants and app role assignments)"
-az ad app permission add --id $app.appId --api 00000000-0000-0000-0000-000000000000 --api-permissions 00000000-0000-0000-0000-000000000000=Role
+az ad app permission add --id $app.appId --api 00000003-0000-0000-c000-000000000000 --api-permissions 06b708a9-e830-4db3-a914-8e69da51d46f=Role
 Write-Host "az ad app permission add: Add Microsoft Graph application permission - ServicePrincipalEndpoint.ReadWrite.All (Allows the app to update service principal endpoints)"
-az ad app permission add --id $app.appId --api 00000000-0000-0000-0000-000000000000 --api-permissions 00000000-0000-0000-0000-000000000000=Role
+az ad app permission add --id $app.appId --api 00000003-0000-0000-c000-000000000000 --api-permissions 89c8469c-83ad-45f7-8ff2-6e3d4285709e=Role
 
 
 Write-Host "az ad sp create - Create Service Principal"
@@ -183,7 +183,7 @@ $spObjConv.objectId
 
 # Grants after the SP is created:
 Write-Host "Grants once the SP is created: az ad app permission grant"
-az ad app permission grant --id $app.appId --api 00000000-0000-0000-0000-000000000000
+az ad app permission grant --id $app.appId --api 00000003-0000-0000-c000-000000000000
 
 Write-Host "az ad app permission list --id"
 az ad app permission list --id $app.appId

@@ -165,7 +165,7 @@ resource "helm_release" "kubeapps" {
     name = "authProxy.extraFlags"
     #value = "{--oidc-issuer-url=https://login.microsoftonline.com/00000000-0000-0000-0000-000000000000/v2.0,--scope=openid email,--resource=00000000-0000-0000-0000-000000000000/.default}" # https://oauth2-proxy.github.io/oauth2-proxy/docs/configuration/oauth_provider/#azure-auth-provider
     # OK
-    value = "{--oidc-issuer-url=https://login.microsoftonline.com/${data.azuread_client_config.current.tenant_id}/v2.0,--resource=00000000-0000-0000-0000-000000000000/.default,--azure-tenant=${data.azuread_client_config.current.tenant_id}}" # https://oauth2-proxy.github.io/oauth2-proxy/docs/configuration/oauth_provider/#azure-auth-provider
+    value = "{--oidc-issuer-url=https://login.microsoftonline.com/${data.azuread_client_config.current.tenant_id}/v2.0,--resource=6dae42f8-4368-4678-94ff-3960e28e3630/.default,--azure-tenant=${data.azuread_client_config.current.tenant_id}}" # https://oauth2-proxy.github.io/oauth2-proxy/docs/configuration/oauth_provider/#azure-auth-provider
     # NOK:
     #value = "{--oidc-issuer-url=https://login.microsoftonline.com/00000000-0000-0000-0000-000000000000/v2.0,--scope=openid email 00000000-0000-0000-0000-000000000000/user.read}" # required for azure, exactly this string without modification
     # AADSTS70011: The provided request must include a 'scope' input parameter. The provided value for the input parameter 'scope' is not valid. The scope openid email 00000000-0000-0000-0000-000000000000/user.read https://graph.microsoft.com/.default is not valid. .default scope can't be combined with resource-specific scopes.

@@ -5,6 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.0-agentic] - 2026-12-13
+
+### Added
+- **Cosmos DB PoC Stack Completion (`App-Core/poc-cosmosdb-mongo`)**: Added missing root `providers.tf` (aligned with `>= 1.9.0`, `azurerm ~> 4.0`, `azuread ~> 3.0`, `kubernetes ~> 2.32.0`, `random ~> 3.6.2`, `time ~> 0.12.0`), `locals.tf`, and child module scaffolding (`modules/appcore_module/{provider.tf,02-variables.tf,03-locals.tf,04-resource-group.tf,40-outputs.tf}`), plus updated legacy `10.40.25.0/24` defaults to `10.10.0.0/24` so all 8 Terraform root configurations validate cleanly.
+- **Parameterized Non-Overlapping AKS IPAM (`AKS`)**: Exposed `aks_vnet_cidr` (`10.240.0.0/16`), `aks_api_server_subnet_cidr` (`10.240.0.0/28`), `aks_nodes_subnet_cidr` (`10.240.32.0/19`), `aks_pods_subnet_cidr` (`10.240.64.0/19`), `aks_service_cidr` (`10.0.0.0/19`), and `aks_dns_service_ip` (`10.0.0.10`) in `AKS/terraform-manifests/variables.tf` and `sharedinfra_aks_module/02-variables.tf`, eliminating `ServiceCidrOverlapExistingVnetCidr` and hub-spoke collisions against `10.10.0.0/24`.
+- **Parameterized `azure_subscription_manualinfra`**: Replaced hardcoded zeroed `subscription_id` values on the `azurerm.manualinfra` provider alias across `AKS`, `Shared-Infra`, `App-Catalog`, `App-Core`, `App-Core/poc-cosmosdb-mongo`, and `Day2-ops`.
+- **AI Model Provenance & Portal Indexing**: Documented the full model lineage since repository creation across `README.md`, `docs/121-PROVENANCE_AND_LEGAL.md`, `docs/113-ARCHITECTURE_2026_AGENTIC.md`, `GEMINI.md`, and `.well-known/ai-context.md` (**Gemini 2.5 Pro**, **Gemini 2.5 Flash**, **Google NotebookLM**, and **Claude Opus 4.8** on upstream docs/IPAM; **Gemini 3.8 Flash** in Google Antigravity for `v2.0.0-agentic`–`v2.1.0-agentic`; **Gemini 4 Carbon** and **Gemini 4 Hydrogen** in Google Antigravity for `v2.2.0-agentic`), and added the `https://nubenetes.com/videos/` index reference in `README.md`.
+
+### Changed
+- **DNS Child-Zone Double-Prefix Guard (`AKS`, `Shared-Infra`, `App-Catalog`, `App-Core`)**: Updated `eng-developbranch.tfvars` and `pro-developbranch.tfvars` to set `dns_child_zone = "eng"`, relaxed branch validation to accept both `"eng"` and legacy `"deng"`, wired `var.dns_child_zone` in `Shared-Infra/terraform-manifests/main.tf` and `AKS/terraform-manifests/main.tf`, and added a `startswith(..., "d")` guard in child `locals.tf` so `ddeng.enterprise.com` can never occur.
+- **Lowercase Azure Resource & Container Registry Naming**: Standardized lowercase hostnames, registry usernames, and `client_names` (`"enterprise"`, `enterprisecatalogcr.azurecr.io`, `enterprisecorecr.azurecr.io`, `enterprisedevtestcr.azurecr.io`, `pushgateway-devtest.enterprise.com`) across 28 `.tfvars` files and standardized `STORAGE_ACCOUNT_NAME: 'sttfstateenterprisepro'` across all 6 `shared-azure-devops-pipeline-vars` files.
+
+### Fixed
+- **Microsoft Built-In Global GUIDs Restored**:
+  - `Shared-Infra` (`05-microsoft-defender.tf`): Bound `azurerm_subscription_policy_assignment.va-auto-provisioning` to built-in policy `/providers/Microsoft.Authorization/policyDefinitions/13ce0167-8ca6-4048-8e6b-f996402e3c1b` (*Configure machines to receive a vulnerability assessment provider*).
+  - `App-Core` (`15-app-register-service-principals.tf`, `11-app-register-front-spa.tf`, `12-app-register-back-api.tf`): Declared `azuread_service_principal.keyvault` and `azuread_service_principal.storage` (`AzureAD ~> 3.0` `client_id` + `use_existing = true`) and restored `AzureKeyVault` and `AzureStorage` `user_impersonation` OBO `required_resource_access` blocks.
+  - `Day2-ops` (`02-helm-kubeapps.tf`, `providers.tf`) & `App-Core` (`providers.tf`): Restored AKS AAD Server application ID `6dae42f8-4368-4678-94ff-3960e28e3630` for Kubeapps `oauth2-proxy` `--resource` and `kubelogin` documentation comments.
+  - `Integration-Service` (`07-createAppRegister.ps1`, `05-appRegisterApiPermissions-createRG.ps1`, `02-createRG-createSA-createAppRegister.ps1`): Restored Microsoft Graph (`00000003-0000-0000-c000-000000000000`), `User.Read` (`e1fe6dd8-ba31-4d61-89e7-88639da4683d`), and documented Graph application Role GUIDs.
+- **Azure DevOps Pipeline Paths & Secrets**: Corrected `FOLDER_WITH_TERRAFORM_FILES` in `AKS`, `App-Users`, `Day2-ops`, and `Shared-Infra` to include the stack subdirectory; moved `secret_appGatewayListenerSecure` in `App-Catalog/templates/terraform-plan.yml` and `App-Core/templates/terraform-plan.yml` into masked `TF_VAR_secret_appGatewayListenerSecure` `env:` entries with lowercase certificate names; removed hardcoded `00000000-...` subscription `-var` flags from all 5 `terraform-destroy.yml` templates; and fixed the relative template path in `App-Catalog/boilerplates/terraform-apply-with-external-script-mongoImport.yml`.
+- **Corrupted `127.0.0.1` CIDRs & Versions**: Restored RFC 1918 and link-local ranges in `Day2-ops/terraform-manifests/helm/kubecost/values.yaml`, fixed loopback VNet CIDRs in `cli-integrate-app-service-with-app-gateway.sh` (`10.10.0.0/16` / `10.10.0.0/24`) and `Integration-Service/README.md`, and restored `jdk-11.0.14.1%2B1` and `org.jdom:jdom2:2.0.6.1` in `Integration-Service/licenses/SOUP-list.txt`.
+- **IPAM Documentation Alignment**: Reconciled `docs/141-ARCHITECTURE_ADOPTION_AND_IPAM_GUIDE.md` with the parameterized `10.240.0.0/16` AKS topology and added the missing `📑` marker to `docs/121-PROVENANCE_AND_LEGAL.md` Table of Contents.
+
+### Security
+- **Full Git History Anonymization Audit**: Purged residual non-synthetic contact numbers, third-party organization identifiers, and truncated token fragments from the complete commit and tag history via `git-filter-repo`.
+
 ## [2.1.0-agentic] - 2026-10-24
 
 ### Added

@@ -50,12 +50,12 @@ The table maps the anonymized values shipped in this repository to a representat
 | **Shared core VNet** (App-Core, App-Catalog, Day2-ops, Shared-Infra) | `10.10.0.0/24` (alt `10.20.0.0/24`) | `10.1.0.0/16` (prod spoke) | Single shared spoke for app, ops, and shared services; size up to a `/16` for real growth. |
 | **App-Core workload subnet** | `10.10.0.0/26` | `10.1.1.0/24` | Frontend / App Gateway / App Service. |
 | **Other stack subnets** (Catalog, Day2-ops, Shared-Infra) | `10.10.0.0/27` | `10.1.x.0/27` | Small per-service subnets carved from the spoke. |
-| **AKS VNet** | `10.0.0.0/8` | `10.240.0.0/16` | Large space for Azure CNI node + pod scaling. |
-| **AKS API server subnet** | `10.1.0.0/28` | `10.240.0.0/28` | Minimum `/28` for API Server VNet Integration. |
-| **AKS node subnet** | `10.0.32.0/19` | `10.240.32.0/19` | `/19` = 8,192 addresses to absorb high-churn rolling updates. |
-| **AKS pod subnet** | `10.0.64.0/19` | `10.240.64.0/19` | Dynamic IP allocation for pods (Azure CNI). |
-| **AKS `service_cidr`** | `10.0.0.0/19` | `10.244.0.0/19` | Kubernetes service range — must **not** overlap node/pod subnets. |
-| **AKS `dns_service_ip`** | `10.0.0.10` | within `service_cidr` | CoreDNS service IP; must sit inside `service_cidr`. |
+| **AKS VNet** | `10.240.0.0/16` (`var.aks_vnet_cidr`) | `10.240.0.0/16` | Non-overlapping space with Hub-Spoke VNets (`10.10.0.0/24`) and `service_cidr` (`10.0.0.0/19`). |
+| **AKS API server subnet** | `10.240.0.0/28` (`var.aks_api_server_subnet_cidr`) | `10.240.0.0/28` | Minimum `/28` for API Server VNet Integration. |
+| **AKS node subnet** | `10.240.32.0/19` (`var.aks_nodes_subnet_cidr`) | `10.240.32.0/19` | `/19` = 8,192 addresses to absorb high-churn rolling updates. |
+| **AKS pod subnet** | `10.240.64.0/19` (`var.aks_pods_subnet_cidr`) | `10.240.64.0/19` | Dynamic IP allocation for pods (Azure CNI). |
+| **AKS `service_cidr`** | `10.0.0.0/19` (`var.aks_service_cidr`) | `10.244.0.0/19` | Kubernetes service range — completely disjoint from `10.240.0.0/16`. |
+| **AKS `dns_service_ip`** | `10.0.0.10` (`var.aks_dns_service_ip`) | within `service_cidr` | CoreDNS service IP; must sit inside `service_cidr`. |
 | **AKS `authorized_ip_ranges`** | `198.51.100.0/24`, `0.0.0.0/32` | your egress IPs | RFC 5737 placeholder — replace with real admin/CI IPs. |
 | **MongoDB Atlas whitelist** | `0.0.0.0/0` | your egress CIDR | Open for the PoC; lock down for any real use. |
 | **Default Internet Route (UDR)** | `0.0.0.0/0` | `0.0.0.0/0` | Standard next-hop Internet/Firewall route. |
@@ -72,8 +72,8 @@ To keep the modular architecture intact while adapting it to your organization, 
 
 This repository relies on consistent subnetting ratios. When choosing a new `address_space` for a VNet, ensure that your subnets maintain the required bit-masks for scaling.
 
-*   **AKS Scaling**: A `/19` mask is used for the AKS node and pod subnets to prevent IP exhaustion during high-churn rolling updates and Pod scaling.
-*   **Non-overlap rule**: The AKS `service_cidr` (`10.0.0.0/19`) is kept distinct from the node (`10.0.32.0/19`) and pod (`10.0.64.0/19`) subnets — Azure CNI rejects an overlapping service range.
+*   **AKS Scaling**: A `/19` mask (`10.240.32.0/19` nodes, `10.240.64.0/19` pods) inside the parameterized `10.240.0.0/16` VNet prevents IP exhaustion during high-churn rolling updates and Pod scaling.
+*   **Non-overlap rule**: The AKS `service_cidr` (`10.0.0.0/19`) sits completely outside `10.240.0.0/16` (node/pod/API server subnets) and `10.10.0.0/24` (Shared-Infra / App-Core / App-Catalog VNets) — avoiding Azure's `ServiceCidrOverlapExistingVnetCidr` rejection during deployment and VNet peering.
 *   **Logical Calculation**: Use the `cidrsubnet(prefix, newbits, netnum)` function in your `locals.tf` to programmatically derive subnets from a root VNet CIDR, ensuring no overlaps and easier refactoring.
 
 ## 6. How to Change the Values for a Real Deployment
@@ -88,7 +88,7 @@ vnet_cidr   = "10.1.0.0/16"
 subnet_cidr = "10.1.1.0/24"
 ```
 
-**AKS network ranges** (`address_space`, node/pod subnets, `service_cidr`, `dns_service_ip`) are currently hardcoded in `AKS/terraform-manifests/modules/sharedinfra_aks_module/15-virtual-network.tf` and `06-aks-cluster.tf`. Edit those module values directly (or promote them to variables) to match your `10.x` plan, keeping `service_cidr` non-overlapping with the node/pod subnets.
+**AKS network ranges** (`aks_vnet_cidr`, `aks_api_server_subnet_cidr`, `aks_nodes_subnet_cidr`, `aks_pods_subnet_cidr`, `aks_service_cidr`, `aks_dns_service_ip`) are exposed as variables in `AKS/terraform-manifests/variables.tf` and wired into `modules/sharedinfra_aks_module/15-virtual-network.tf` and `06-aks-cluster.tf`. Override them in your `.tfvars` to match your `10.x` plan while keeping `aks_service_cidr` disjoint from `aks_vnet_cidr` and peered hub/spoke VNets.
 
 **Access whitelists** are the security-critical change — see [Section 7](#7-public-network-access-and-authorized-ip-ranges).
 

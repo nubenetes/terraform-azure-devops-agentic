@@ -6,7 +6,7 @@ variables:
   ARM_USE_OIDC: 'true'
   INFRA_NAME: 'day2ops'
   RESOURCE_GROUP_NAME_TERRAFORM_STATE: 'rg-azuredevops-pro'
-  STORAGE_ACCOUNT_NAME: 'sttfstateEnterprisepro'
+  STORAGE_ACCOUNT_NAME: 'sttfstateenterprisepro'
     # Applied settings in Azure Portal - Create a storage account:
     # Standard
     # Geo-zone-redundant storage (GZRS): Optimal data protection solution that includes the offering of both GRS and ZRS. Recommended for critical data scenarios.
@@ -53,7 +53,7 @@ variables:
     # Enable version-level immutability support: Specify whether to enable version-level immutability for this container. Version-level immutability can be applied to specific blobs (any or all) in the container.
     #     For blobs with version-level immutability set, blob overwrites will still be allowed, but Azure will maintain immutable versions of each blob. Once enabled, this setting cannot be removed.
     #     Versioning is required for this feature, and cannot be disabled on a storage account while version-level policies are in place.
-  FOLDER_WITH_TERRAFORM_FILES: '$(System.DefaultWorkingDirectory)/terraform-manifests'
+  FOLDER_WITH_TERRAFORM_FILES: '$(System.DefaultWorkingDirectory)/Day2-ops/terraform-manifests'
   ARTIFACTS_FOLDER_WITH_TERRAFORM_FILES: 'terraform-manifests-out'
   FOLDER_WITH_TERRAFORM_FILES_AFTER_VALIDATION_STAGE: '$(Pipeline.Workspace)/$(ARTIFACTS_FOLDER_WITH_TERRAFORM_FILES)'
   ARTIFACTS_FOLDER_WITH_TERRAFORM_FILES_AND_GENERATED_TERRAFORM_PLAN: 'generated-terraform-plan'

@@ -122,7 +122,6 @@ jobs:
               -var gitbranch=$(GIT_BRANCH)
               -var-file="$(FOLDER_WITH_TERRAFORM_FILES_AFTER_VALIDATION_STAGE)/${{ parameters.environment }}-$(GIT_BRANCH)branch.tfvars"
               -out=$(Build.ArtifactStagingDirectory)/${{ parameters.environment }}-$(Build.BuildId).out
-              -var secret_appGatewayListenerSecure=$(cert-wildcard-eng-Enterprise-com00000000-0000-0000-0000-000000000000)
               -var secret_docker_registry_server_password=$(docker-registry-password-appcoredev)
               -var secret_mongodb_atlas_public_key=$(mongodb-atlas-Enterprisedevtest-public-key)
               -var secret_mongodb_atlas_private_key=$(mongodb-atlas-Enterprisedevtest-private-key)
@@ -135,6 +134,8 @@ jobs:
               -var secret_aks_kube_config_cluster_ca_certificate_unitedstates=$(aks-eng-kube-config-cluster-ca-certificate-usa)
               -var secret_applink_cloud_email_apikey=$(applink-cloud-email-apikey)
               -var secret_azure_devops_sp=$(sp-appcore-Enterprise-dev)
+          env:
+            TF_VAR_secret_appGatewayListenerSecure: $(cert-wildcard-eng-enterprise-com)
         - task: TerraformTaskV4@4
           displayName: Terraform plan DDEV
           condition: and(eq(variables['TERRAFORM_ENV'], 'dev'),ne(variables['Build.SourceBranchName'],'main'))
@@ -148,7 +149,6 @@ jobs:
               -var gitbranch=$(GIT_BRANCH)
               -var-file="$(FOLDER_WITH_TERRAFORM_FILES_AFTER_VALIDATION_STAGE)/${{ parameters.environment }}-$(GIT_BRANCH)branch.tfvars"
               -out=$(Build.ArtifactStagingDirectory)/${{ parameters.environment }}-$(Build.BuildId).out
-              -var secret_appGatewayListenerSecure=$(cert-wildcard-deng-Enterprise-com00000000-0000-0000-0000-000000000000)
               -var secret_docker_registry_server_password=$(docker-registry-password-appcoredev)
               -var secret_mongodb_atlas_public_key=$(mongodb-atlas-Enterprisedevtest-public-key)
               -var secret_mongodb_atlas_private_key=$(mongodb-atlas-Enterprisedevtest-private-key)
@@ -161,6 +161,8 @@ jobs:
               -var secret_aks_kube_config_cluster_ca_certificate_unitedstates=$(aks-deng-kube-config-cluster-ca-certificate-usa)
               -var secret_applink_cloud_email_apikey=$(applink-cloud-email-apikey)
               -var secret_azure_devops_sp=$(sp-appcore-Enterprise-devops)
+          env:
+            TF_VAR_secret_appGatewayListenerSecure: $(cert-wildcard-deng-enterprise-com)
         - task: TerraformTaskV4@4
           displayName: Terraform plan QA
           condition: and(eq(variables['TERRAFORM_ENV'], 'qa'),eq(variables['Build.SourceBranchName'],'main'))
@@ -174,7 +176,6 @@ jobs:
               -var gitbranch=$(GIT_BRANCH)
               -var-file="$(FOLDER_WITH_TERRAFORM_FILES_AFTER_VALIDATION_STAGE)/${{ parameters.environment }}-$(GIT_BRANCH)branch.tfvars"
               -out=$(Build.ArtifactStagingDirectory)/${{ parameters.environment }}-$(Build.BuildId).out
-              -var secret_appGatewayListenerSecure=$(cert-wildcard-eng-Enterprise-com00000000-0000-0000-0000-000000000000)
               -var secret_docker_registry_server_password=$(docker-registry-password-appcoredev)
               -var secret_mongodb_atlas_public_key=$(mongodb-atlas-Enterprisedevtest-public-key)
               -var secret_mongodb_atlas_private_key=$(mongodb-atlas-Enterprisedevtest-private-key)
@@ -187,6 +188,8 @@ jobs:
               -var secret_aks_kube_config_cluster_ca_certificate_unitedstates=$(aks-eng-kube-config-cluster-ca-certificate-usa)
               -var secret_applink_cloud_email_apikey=$(applink-cloud-email-apikey)
               -var secret_azure_devops_sp=$(sp-appcore-Enterprise-dev)
+          env:
+            TF_VAR_secret_appGatewayListenerSecure: $(cert-wildcard-eng-enterprise-com)
         - task: TerraformTaskV4@4
           displayName: Terraform plan DQA
           condition: and(eq(variables['TERRAFORM_ENV'], 'qa'),ne(variables['Build.SourceBranchName'],'main'))
@@ -200,7 +203,6 @@ jobs:
               -var gitbranch=$(GIT_BRANCH)
               -var-file="$(FOLDER_WITH_TERRAFORM_FILES_AFTER_VALIDATION_STAGE)/${{ parameters.environment }}-$(GIT_BRANCH)branch.tfvars"
               -out=$(Build.ArtifactStagingDirectory)/${{ parameters.environment }}-$(Build.BuildId).out
-              -var secret_appGatewayListenerSecure=$(cert-wildcard-deng-Enterprise-com00000000-0000-0000-0000-000000000000)
               -var secret_docker_registry_server_password=$(docker-registry-password-appcoredev)
               -var secret_mongodb_atlas_public_key=$(mongodb-atlas-Enterprisedevtest-public-key)
               -var secret_mongodb_atlas_private_key=$(mongodb-atlas-Enterprisedevtest-private-key)
@@ -213,6 +215,8 @@ jobs:
               -var secret_aks_kube_config_cluster_ca_certificate_unitedstates=$(aks-deng-kube-config-cluster-ca-certificate-usa)
               -var secret_applink_cloud_email_apikey=$(applink-cloud-email-apikey)
               -var secret_azure_devops_sp=$(sp-appcore-Enterprise-devops)
+          env:
+            TF_VAR_secret_appGatewayListenerSecure: $(cert-wildcard-deng-enterprise-com)
         - task: TerraformTaskV4@4
           displayName: Terraform plan UAT
           condition: and(eq(variables['TERRAFORM_ENV'], 'uat'),eq(variables['Build.SourceBranchName'],'main'))
@@ -226,7 +230,6 @@ jobs:
               -var gitbranch=$(GIT_BRANCH)
               -var-file="$(FOLDER_WITH_TERRAFORM_FILES_AFTER_VALIDATION_STAGE)/${{ parameters.environment }}-$(GIT_BRANCH)branch.tfvars"
               -out=$(Build.ArtifactStagingDirectory)/${{ parameters.environment }}-$(Build.BuildId).out
-              -var secret_appGatewayListenerSecure=$(cert-wildcard-eng-Enterprise-com00000000-0000-0000-0000-000000000000)
               -var secret_docker_registry_server_password=$(docker-registry-password-appcoredev)
               -var secret_mongodb_atlas_public_key=$(mongodb-atlas-Enterprisedevtest-public-key)
               -var secret_mongodb_atlas_private_key=$(mongodb-atlas-Enterprisedevtest-private-key)
@@ -239,6 +242,8 @@ jobs:
               -var secret_aks_kube_config_cluster_ca_certificate_unitedstates=$(aks-eng-kube-config-cluster-ca-certificate-usa)
               -var secret_applink_cloud_email_apikey=$(applink-cloud-email-apikey)
               -var secret_azure_devops_sp=$(sp-appcore-Enterprise-dev)
+          env:
+            TF_VAR_secret_appGatewayListenerSecure: $(cert-wildcard-eng-enterprise-com)
         - task: TerraformTaskV4@4
           displayName: Terraform plan DUAT
           condition: and(eq(variables['TERRAFORM_ENV'], 'uat'),ne(variables['Build.SourceBranchName'],'main'))
@@ -252,7 +257,6 @@ jobs:
               -var gitbranch=$(GIT_BRANCH)
               -var-file="$(FOLDER_WITH_TERRAFORM_FILES_AFTER_VALIDATION_STAGE)/${{ parameters.environment }}-$(GIT_BRANCH)branch.tfvars"
               -out=$(Build.ArtifactStagingDirectory)/${{ parameters.environment }}-$(Build.BuildId).out
-              -var secret_appGatewayListenerSecure=$(cert-wildcard-deng-Enterprise-com00000000-0000-0000-0000-000000000000)
               -var secret_docker_registry_server_password=$(docker-registry-password-appcoredev)
               -var secret_mongodb_atlas_public_key=$(mongodb-atlas-Enterprisedevtest-public-key)
               -var secret_mongodb_atlas_private_key=$(mongodb-atlas-Enterprisedevtest-private-key)
@@ -265,6 +269,8 @@ jobs:
               -var secret_aks_kube_config_cluster_ca_certificate_unitedstates=$(aks-deng-kube-config-cluster-ca-certificate-usa)
               -var secret_applink_cloud_email_apikey=$(applink-cloud-email-apikey)
               -var secret_azure_devops_sp=$(sp-appcore-Enterprise-devops)
+          env:
+            TF_VAR_secret_appGatewayListenerSecure: $(cert-wildcard-deng-enterprise-com)
         - task: TerraformTaskV4@4
           displayName: Terraform plan PRE
           condition: and(eq(variables['TERRAFORM_ENV'], 'pre'),eq(variables['Build.SourceBranchName'],'main'))
@@ -278,7 +284,6 @@ jobs:
               -var gitbranch=$(GIT_BRANCH)
               -var-file="$(FOLDER_WITH_TERRAFORM_FILES_AFTER_VALIDATION_STAGE)/${{ parameters.environment }}-$(GIT_BRANCH)branch.tfvars"
               -out=$(Build.ArtifactStagingDirectory)/${{ parameters.environment }}-$(Build.BuildId).out
-              -var secret_appGatewayListenerSecure=$(cert-wildcard-eng-Enterprise-com00000000-0000-0000-0000-000000000000)
               -var secret_docker_registry_server_password=$(docker-registry-password-appcorepro)
               -var secret_mongodb_atlas_public_key=$(mongodb-atlas-Enterprisedevtest-public-key)
               -var secret_mongodb_atlas_private_key=$(mongodb-atlas-Enterprisedevtest-private-key)
@@ -291,6 +296,8 @@ jobs:
               -var secret_aks_kube_config_cluster_ca_certificate_unitedstates=$(aks-eng-kube-config-cluster-ca-certificate-usa)
               -var secret_applink_cloud_email_apikey=$(applink-cloud-email-apikey)
               -var secret_azure_devops_sp=$(sp-appcore-Enterprise-dev)
+          env:
+            TF_VAR_secret_appGatewayListenerSecure: $(cert-wildcard-eng-enterprise-com)
         - task: TerraformTaskV4@4
           displayName: Terraform plan DPRE
           condition: and(eq(variables['TERRAFORM_ENV'], 'pre'),ne(variables['Build.SourceBranchName'],'main'))
@@ -304,7 +311,6 @@ jobs:
               -var gitbranch=$(GIT_BRANCH)
               -var-file="$(FOLDER_WITH_TERRAFORM_FILES_AFTER_VALIDATION_STAGE)/${{ parameters.environment }}-$(GIT_BRANCH)branch.tfvars"
               -out=$(Build.ArtifactStagingDirectory)/${{ parameters.environment }}-$(Build.BuildId).out
-              -var secret_appGatewayListenerSecure=$(cert-wildcard-deng-Enterprise-com00000000-0000-0000-0000-000000000000)
               -var secret_docker_registry_server_password=$(docker-registry-password-appcorepro)
               -var secret_mongodb_atlas_public_key=$(mongodb-atlas-Enterprisedevtest-public-key)
               -var secret_mongodb_atlas_private_key=$(mongodb-atlas-Enterprisedevtest-private-key)
@@ -317,6 +323,8 @@ jobs:
               -var secret_aks_kube_config_cluster_ca_certificate_unitedstates=$(aks-deng-kube-config-cluster-ca-certificate-usa)
               -var secret_applink_cloud_email_apikey=$(applink-cloud-email-apikey)
               -var secret_azure_devops_sp=$(sp-appcore-Enterprise-devops)
+          env:
+            TF_VAR_secret_appGatewayListenerSecure: $(cert-wildcard-deng-enterprise-com)
         - task: TerraformTaskV4@4
           displayName: Terraform plan PRO
           condition: and(eq(variables['TERRAFORM_ENV'], 'pro'),eq(variables['Build.SourceBranchName'],'main'))
@@ -330,7 +338,6 @@ jobs:
               -var gitbranch=$(GIT_BRANCH)
               -var-file="$(FOLDER_WITH_TERRAFORM_FILES_AFTER_VALIDATION_STAGE)/${{ parameters.environment }}-$(GIT_BRANCH)branch.tfvars"
               -out=$(Build.ArtifactStagingDirectory)/${{ parameters.environment }}-$(Build.BuildId).out
-              -var secret_appGatewayListenerSecure=$(cert-wildcard-apps-Enterprise-com00000000-0000-0000-0000-000000000000)
               -var secret_docker_registry_server_password=$(docker-registry-password-appcorepro)
               -var secret_mongodb_atlas_public_key=$(mongodb-atlas-Enterprise-public-key)
               -var secret_mongodb_atlas_private_key=$(mongodb-atlas-Enterprise-private-key)
@@ -343,6 +350,8 @@ jobs:
               -var secret_aks_kube_config_cluster_ca_certificate_unitedstates=$(aks-pro-kube-config-cluster-ca-certificate-usa)
               -var secret_applink_cloud_email_apikey=$(applink-cloud-email-apikey)
               -var secret_azure_devops_sp=$(sp-appcore-Enterprise-pro)
+          env:
+            TF_VAR_secret_appGatewayListenerSecure: $(cert-wildcard-apps-enterprise-com)
         - task: TerraformTaskV4@4
           displayName: Terraform plan DPRO
           condition: and(eq(variables['TERRAFORM_ENV'], 'pro'),ne(variables['Build.SourceBranchName'],'main'))
@@ -356,7 +365,6 @@ jobs:
               -var gitbranch=$(GIT_BRANCH)
               -var-file="$(FOLDER_WITH_TERRAFORM_FILES_AFTER_VALIDATION_STAGE)/${{ parameters.environment }}-$(GIT_BRANCH)branch.tfvars"
               -out=$(Build.ArtifactStagingDirectory)/${{ parameters.environment }}-$(Build.BuildId).out
-              -var secret_appGatewayListenerSecure=$(cert-wildcard-deng-Enterprise-com00000000-0000-0000-0000-000000000000)
               -var secret_docker_registry_server_password=$(docker-registry-password-appcorepro)
               -var secret_mongodb_atlas_public_key=$(mongodb-atlas-Enterprisedevtest-public-key)
               -var secret_mongodb_atlas_private_key=$(mongodb-atlas-Enterprisedevtest-private-key)
@@ -369,6 +377,8 @@ jobs:
               -var secret_aks_kube_config_cluster_ca_certificate_unitedstates=$(aks-deng-kube-config-cluster-ca-certificate-usa)
               -var secret_applink_cloud_email_apikey=$(applink-cloud-email-apikey)
               -var secret_azure_devops_sp=$(sp-appcore-Enterprise-devops)
+          env:
+            TF_VAR_secret_appGatewayListenerSecure: $(cert-wildcard-deng-enterprise-com)
         - task: TerraformTaskV4@4
           displayName: Terraform plan DEMO
           condition: and(eq(variables['TERRAFORM_ENV'], 'dem'),eq(variables['Build.SourceBranchName'],'main'))
@@ -382,7 +392,6 @@ jobs:
               -var gitbranch=$(GIT_BRANCH)
               -var-file="$(FOLDER_WITH_TERRAFORM_FILES_AFTER_VALIDATION_STAGE)/${{ parameters.environment }}-$(GIT_BRANCH)branch.tfvars"
               -out=$(Build.ArtifactStagingDirectory)/${{ parameters.environment }}-$(Build.BuildId).out
-              -var secret_appGatewayListenerSecure=$(cert-wildcard-apps-Enterprise-com00000000-0000-0000-0000-000000000000)
               -var secret_docker_registry_server_password=$(docker-registry-password-appcorepro)
               -var secret_mongodb_atlas_public_key=$(mongodb-atlas-Enterprise-public-key)
               -var secret_mongodb_atlas_private_key=$(mongodb-atlas-Enterprise-private-key)
@@ -395,6 +404,8 @@ jobs:
               -var secret_aks_kube_config_cluster_ca_certificate_unitedstates=$(aks-pro-kube-config-cluster-ca-certificate-usa)
               -var secret_applink_cloud_email_apikey=$(applink-cloud-email-apikey)
               -var secret_azure_devops_sp=$(sp-appcore-Enterprise-pro)
+          env:
+            TF_VAR_secret_appGatewayListenerSecure: $(cert-wildcard-apps-enterprise-com)
         - task: TerraformTaskV4@4
           displayName: Terraform plan DDEMO
           condition: and(eq(variables['TERRAFORM_ENV'], 'dem'),ne(variables['Build.SourceBranchName'],'main'))
@@ -408,7 +419,6 @@ jobs:
               -var gitbranch=$(GIT_BRANCH)
               -var-file="$(FOLDER_WITH_TERRAFORM_FILES_AFTER_VALIDATION_STAGE)/${{ parameters.environment }}-$(GIT_BRANCH)branch.tfvars"
               -out=$(Build.ArtifactStagingDirectory)/${{ parameters.environment }}-$(Build.BuildId).out
-              -var secret_appGatewayListenerSecure=$(cert-wildcard-deng-Enterprise-com00000000-0000-0000-0000-000000000000)
               -var secret_docker_registry_server_password=$(docker-registry-password-appcorepro)
               -var secret_mongodb_atlas_public_key=$(mongodb-atlas-Enterprisedevtest-public-key)
               -var secret_mongodb_atlas_private_key=$(mongodb-atlas-Enterprisedevtest-private-key)
@@ -421,6 +431,8 @@ jobs:
               -var secret_aks_kube_config_cluster_ca_certificate_unitedstates=$(aks-deng-kube-config-cluster-ca-certificate-usa)
               -var secret_applink_cloud_email_apikey=$(applink-cloud-email-apikey)
               -var secret_azure_devops_sp=$(sp-appcore-Enterprise-devops)
+          env:
+            TF_VAR_secret_appGatewayListenerSecure: $(cert-wildcard-deng-enterprise-com)
         - task: TerraformTaskV4@4
           displayName: Terraform plan RESEARCH
           condition: and(eq(variables['TERRAFORM_ENV'], 'res'),eq(variables['Build.SourceBranchName'],'main'))
@@ -434,7 +446,6 @@ jobs:
               -var gitbranch=$(GIT_BRANCH)
               -var-file="$(FOLDER_WITH_TERRAFORM_FILES_AFTER_VALIDATION_STAGE)/${{ parameters.environment }}-$(GIT_BRANCH)branch.tfvars"
               -out=$(Build.ArtifactStagingDirectory)/${{ parameters.environment }}-$(Build.BuildId).out
-              -var secret_appGatewayListenerSecure=$(cert-wildcard-apps-Enterprise-com00000000-0000-0000-0000-000000000000)
               -var secret_docker_registry_server_password=$(docker-registry-password-appcorepro)
               -var secret_mongodb_atlas_public_key=$(mongodb-atlas-Enterprise-public-key)
               -var secret_mongodb_atlas_private_key=$(mongodb-atlas-Enterprise-private-key)
@@ -447,6 +458,8 @@ jobs:
               -var secret_aks_kube_config_cluster_ca_certificate_unitedstates=$(aks-pro-kube-config-cluster-ca-certificate-usa)
               -var secret_applink_cloud_email_apikey=$(applink-cloud-email-apikey)
               -var secret_azure_devops_sp=$(sp-appcore-Enterprise-pro)
+          env:
+            TF_VAR_secret_appGatewayListenerSecure: $(cert-wildcard-apps-enterprise-com)
         - task: TerraformTaskV4@4
           displayName: Terraform plan DRESEARCH
           condition: and(eq(variables['TERRAFORM_ENV'], 'res'),ne(variables['Build.SourceBranchName'],'main'))
@@ -460,7 +473,6 @@ jobs:
               -var gitbranch=$(GIT_BRANCH)
               -var-file="$(FOLDER_WITH_TERRAFORM_FILES_AFTER_VALIDATION_STAGE)/${{ parameters.environment }}-$(GIT_BRANCH)branch.tfvars"
               -out=$(Build.ArtifactStagingDirectory)/${{ parameters.environment }}-$(Build.BuildId).out
-              -var secret_appGatewayListenerSecure=$(cert-wildcard-deng-Enterprise-com00000000-0000-0000-0000-000000000000)
               -var secret_docker_registry_server_password=$(docker-registry-password-appcorepro)
               -var secret_mongodb_atlas_public_key=$(mongodb-atlas-Enterprisedevtest-public-key)
               -var secret_mongodb_atlas_private_key=$(mongodb-atlas-Enterprisedevtest-private-key)
@@ -473,6 +485,8 @@ jobs:
               -var secret_aks_kube_config_cluster_ca_certificate_unitedstates=$(aks-deng-kube-config-cluster-ca-certificate-usa)
               -var secret_applink_cloud_email_apikey=$(applink-cloud-email-apikey)
               -var secret_azure_devops_sp=$(sp-appcore-Enterprise-devops)
+          env:
+            TF_VAR_secret_appGatewayListenerSecure: $(cert-wildcard-deng-enterprise-com)
         ################################################################################################################
         # Publish Artifacts to Pipeline
         # (Pipeline artifacts provide a way to share files between stages in a pipeline or between different pipelines)
