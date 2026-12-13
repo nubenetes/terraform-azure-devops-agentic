@@ -1,0 +1,274 @@
+# Reusable Azure DevOps SRE Template: Live Cloud Drift Detection & StateOps Surgery
+# Supports:
+#   - Non-mutating: 'drift-detection' (plan -detailed-exitcode) & 'state-list-and-backup'
+#   - Break-glass mutating (single-layer + pre-backup + ManualValidation@0 gate):
+#       'refresh-only', 'force-unlock', 'state-rm', 'state-import'
+
+parameters:
+- name: layerKey
+  type: string
+- name: displayLabel
+  type: string
+- name: workingDirectory
+  type: string
+- name: tfstateKey
+  type: string
+- name: serviceConnectionName
+  type: string
+- name: serviceConnectionTfstate
+  type: string
+- name: targetEnvironment
+  type: string
+- name: operationMode
+  type: string
+- name: targetLayer
+  type: string
+- name: planCommandOptions
+  type: string
+- name: resourceAddress
+  type: string
+  default: 'none'
+- name: azureResourceId
+  type: string
+  default: 'none'
+- name: lockId
+  type: string
+  default: 'none'
+- name: downloadSshKey
+  type: boolean
+  default: false
+- name: envVars
+  type: object
+  default: {}
+
+jobs:
+# 1. Non-Mutating Live Drift Detection (Runs on 'all' or targeted layer)
+- ${{ if eq(parameters.operationMode, 'drift-detection') }}:
+  - job: DriftCheck_${{ parameters.layerKey }}
+    displayName: 'Drift Check (${{ parameters.displayLabel }})'
+    steps:
+    - checkout: self
+    - ${{ if eq(parameters.downloadSshKey, true) }}:
+      - task: DownloadSecureFile@1
+        displayName: 'Download SSH Public Key'
+        name: sshkey
+        inputs:
+          secureFile: '$(AZURE_DEVOPS_LIBRARY_SECURE_FILE)'
+    - task: TerraformInstaller@1
+      displayName: 'Install Terraform'
+      inputs:
+        terraformVersion: $(TERRAFORM_VERSION)
+    - task: TerraformTaskV4@4
+      displayName: 'Terraform Init (Remote State)'
+      inputs:
+        provider: 'azurerm'
+        command: 'init'
+        backendServiceArm: ${{ parameters.serviceConnectionTfstate }}
+        backendAzureRmResourceGroupName: $(RESOURCE_GROUP_NAME_TERRAFORM_STATE)
+        backendAzureRmStorageAccountName: $(STORAGE_ACCOUNT_NAME)
+        backendAzureRmContainerName: $(CONTAINER_NAME)
+        backendAzureRmKey: ${{ parameters.tfstateKey }}
+        workingDirectory: ${{ parameters.workingDirectory }}
+    - task: AzureCLI@2
+      displayName: 'Detect Live Drift (-detailed-exitcode)'
+      inputs:
+        azureSubscription: ${{ parameters.serviceConnectionName }}
+        scriptType: 'bash'
+        scriptLocation: 'inlineScript'
+        addSpnToEnvironment: true
+        inlineScript: |
+          set -uo pipefail
+          cd "${{ parameters.workingDirectory }}"
+          export ARM_CLIENT_ID="$servicePrincipalId"
+          export ARM_TENANT_ID="$tenantId"
+          export ARM_OIDC_TOKEN="$idToken"
+          export ARM_USE_OIDC=true
+          set +e
+          terraform plan -detailed-exitcode -input=false -no-color ${{ parameters.planCommandOptions }} > "$(Build.ArtifactStagingDirectory)/drift-${{ parameters.layerKey }}.txt" 2>&1
+          rc=$?
+          set -e
+          cat "$(Build.ArtifactStagingDirectory)/drift-${{ parameters.layerKey }}.txt"
+          if [[ "$rc" -eq 0 ]]; then
+            echo "ZERO_DRIFT: ${{ parameters.displayLabel }} matches live Azure state."
+          elif [[ "$rc" -eq 2 ]]; then
+            echo "##vso[task.logissue type=warning]DRIFT DETECTED in ${{ parameters.displayLabel }}. Inspect artifact drift-report-${{ parameters.layerKey }}."
+            echo "##vso[task.complete result=SucceededWithIssues;]"
+          else
+            echo "##vso[task.logissue type=error]Drift check failed with exit code $rc in ${{ parameters.displayLabel }}."
+            exit "$rc"
+          fi
+      env:
+        ${{ if eq(parameters.downloadSshKey, true) }}:
+          TF_VAR_ssh_public_key: $(sshkey.secureFilePath)
+        ${{ each pair in parameters.envVars }}:
+          ${{ pair.key }}: ${{ pair.value }}
+    - task: PublishPipelineArtifact@1
+      condition: always()
+      displayName: 'Publish Drift Report (${{ parameters.layerKey }})'
+      inputs:
+        targetPath: $(Build.ArtifactStagingDirectory)
+        artifactName: 'drift-report-${{ parameters.layerKey }}'
+
+# 2. Non-Mutating State Inventory & Backup
+- ${{ if eq(parameters.operationMode, 'state-list-and-backup') }}:
+  - job: StateBackup_${{ parameters.layerKey }}
+    displayName: 'State List & Backup (${{ parameters.displayLabel }})'
+    steps:
+    - checkout: self
+    - task: TerraformInstaller@1
+      inputs:
+        terraformVersion: $(TERRAFORM_VERSION)
+    - task: TerraformTaskV4@4
+      displayName: 'Terraform Init (State Backup)'
+      inputs:
+        provider: 'azurerm'
+        command: 'init'
+        backendServiceArm: ${{ parameters.serviceConnectionTfstate }}
+        backendAzureRmResourceGroupName: $(RESOURCE_GROUP_NAME_TERRAFORM_STATE)
+        backendAzureRmStorageAccountName: $(STORAGE_ACCOUNT_NAME)
+        backendAzureRmContainerName: $(CONTAINER_NAME)
+        backendAzureRmKey: ${{ parameters.tfstateKey }}
+        workingDirectory: ${{ parameters.workingDirectory }}
+    - task: AzureCLI@2
+      displayName: 'List Resources & Pull Encrypted Backup Artifact'
+      inputs:
+        azureSubscription: ${{ parameters.serviceConnectionTfstate }}
+        scriptType: 'bash'
+        scriptLocation: 'inlineScript'
+        addSpnToEnvironment: true
+        inlineScript: |
+          set -euo pipefail
+          cd "${{ parameters.workingDirectory }}"
+          terraform state list | tee "$(Build.ArtifactStagingDirectory)/state-list-${{ parameters.layerKey }}.txt"
+          terraform state pull > "$(Build.ArtifactStagingDirectory)/backup-${{ parameters.layerKey }}-$(Build.BuildId).tfstate"
+    - task: PublishPipelineArtifact@1
+      displayName: 'Publish State Backup (${{ parameters.layerKey }})'
+      inputs:
+        targetPath: $(Build.ArtifactStagingDirectory)
+        artifactName: 'tfstate-backup-${{ parameters.layerKey }}'
+
+# 3. Break-Glass Mutating SRE Surgery (Single-Layer Only: Pre-Backup -> Approval -> Execute)
+- ${{ if and(ne(parameters.operationMode, 'drift-detection'), ne(parameters.operationMode, 'state-list-and-backup'), ne(parameters.targetLayer, 'all')) }}:
+  - job: PreBackup_${{ parameters.layerKey }}
+    displayName: 'Pre-Mutation State Backup (${{ parameters.displayLabel }})'
+    steps:
+    - checkout: self
+    - task: TerraformInstaller@1
+      inputs:
+        terraformVersion: $(TERRAFORM_VERSION)
+    - task: TerraformTaskV4@4
+      displayName: 'Terraform Init (Pre-Backup)'
+      inputs:
+        provider: 'azurerm'
+        command: 'init'
+        backendServiceArm: ${{ parameters.serviceConnectionTfstate }}
+        backendAzureRmResourceGroupName: $(RESOURCE_GROUP_NAME_TERRAFORM_STATE)
+        backendAzureRmStorageAccountName: $(STORAGE_ACCOUNT_NAME)
+        backendAzureRmContainerName: $(CONTAINER_NAME)
+        backendAzureRmKey: ${{ parameters.tfstateKey }}
+        workingDirectory: ${{ parameters.workingDirectory }}
+    - task: AzureCLI@2
+      displayName: 'Pull Pre-Mutation State Snapshot'
+      inputs:
+        azureSubscription: ${{ parameters.serviceConnectionTfstate }}
+        scriptType: 'bash'
+        scriptLocation: 'inlineScript'
+        addSpnToEnvironment: true
+        inlineScript: |
+          set -euo pipefail
+          cd "${{ parameters.workingDirectory }}"
+          terraform state pull > "$(Build.ArtifactStagingDirectory)/pre-sre-${{ parameters.operationMode }}-${{ parameters.layerKey }}-$(Build.BuildId).tfstate"
+    - task: PublishPipelineArtifact@1
+      inputs:
+        targetPath: $(Build.ArtifactStagingDirectory)
+        artifactName: 'pre-sre-backup-${{ parameters.layerKey }}'
+
+  - job: ApproveSRE_${{ parameters.layerKey }}
+    displayName: 'SRE Break-Glass Gate (${{ parameters.operationMode }})'
+    dependsOn: PreBackup_${{ parameters.layerKey }}
+    pool: server
+    timeoutInMinutes: 1440
+    steps:
+    - task: ManualValidation@0
+      inputs:
+        notifyUsers: 'cloud-admin@example.com'
+        instructions: 'SRE BREAK-GLASS: Confirm ${{ parameters.operationMode }} on layer ${{ parameters.displayLabel }} (resource=${{ parameters.resourceAddress }}, lockId=${{ parameters.lockId }}). Pre-mutation snapshot pre-sre-backup-${{ parameters.layerKey }} is saved.'
+        onTimeout: 'reject'
+
+  - deployment: ExecuteSRE_${{ parameters.layerKey }}
+    displayName: 'Execute ${{ parameters.operationMode }} (${{ parameters.displayLabel }})'
+    dependsOn: ApproveSRE_${{ parameters.layerKey }}
+    environment: ${{ parameters.targetEnvironment }}
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - checkout: self
+          - ${{ if eq(parameters.downloadSshKey, true) }}:
+            - task: DownloadSecureFile@1
+              name: sshkey
+              inputs:
+                secureFile: '$(AZURE_DEVOPS_LIBRARY_SECURE_FILE)'
+          - task: TerraformInstaller@1
+            inputs:
+              terraformVersion: $(TERRAFORM_VERSION)
+          - task: TerraformTaskV4@4
+            displayName: 'Terraform Init (SRE Execute)'
+            inputs:
+              provider: 'azurerm'
+              command: 'init'
+              backendServiceArm: ${{ parameters.serviceConnectionTfstate }}
+              backendAzureRmResourceGroupName: $(RESOURCE_GROUP_NAME_TERRAFORM_STATE)
+              backendAzureRmStorageAccountName: $(STORAGE_ACCOUNT_NAME)
+              backendAzureRmContainerName: $(CONTAINER_NAME)
+              backendAzureRmKey: ${{ parameters.tfstateKey }}
+              workingDirectory: ${{ parameters.workingDirectory }}
+          - task: AzureCLI@2
+            displayName: 'Run SRE Operation (${{ parameters.operationMode }})'
+            inputs:
+              azureSubscription: ${{ parameters.serviceConnectionName }}
+              scriptType: 'bash'
+              scriptLocation: 'inlineScript'
+              addSpnToEnvironment: true
+              inlineScript: |
+                set -euo pipefail
+                cd "${{ parameters.workingDirectory }}"
+                export ARM_CLIENT_ID="$servicePrincipalId"
+                export ARM_TENANT_ID="$tenantId"
+                export ARM_OIDC_TOKEN="$idToken"
+                export ARM_USE_OIDC=true
+                case "${{ parameters.operationMode }}" in
+                  refresh-only)
+                    terraform apply -refresh-only -auto-approve -input=false ${{ parameters.planCommandOptions }}
+                    ;;
+                  force-unlock)
+                    if [[ "${{ parameters.lockId }}" == "none" || -z "${{ parameters.lockId }}" ]]; then
+                      echo "Error: lockId parameter is required for force-unlock." >&2
+                      exit 1
+                    fi
+                    terraform force-unlock -force "${{ parameters.lockId }}"
+                    ;;
+                  state-rm)
+                    if [[ "${{ parameters.resourceAddress }}" == "none" || -z "${{ parameters.resourceAddress }}" ]]; then
+                      echo "Error: resourceAddress parameter is required for state-rm." >&2
+                      exit 1
+                    fi
+                    terraform state rm "${{ parameters.resourceAddress }}"
+                    ;;
+                  state-import)
+                    if [[ "${{ parameters.resourceAddress }}" == "none" || "${{ parameters.azureResourceId }}" == "none" ]]; then
+                      echo "Error: both resourceAddress and azureResourceId parameters are required for state-import." >&2
+                      exit 1
+                    fi
+                    terraform import ${{ parameters.planCommandOptions }} "${{ parameters.resourceAddress }}" "${{ parameters.azureResourceId }}"
+                    ;;
+                  *)
+                    echo "Unsupported operationMode: ${{ parameters.operationMode }}" >&2
+                    exit 1
+                    ;;
+                esac
+            env:
+              ${{ if eq(parameters.downloadSshKey, true) }}:
+                TF_VAR_ssh_public_key: $(sshkey.secureFilePath)
+              ${{ each pair in parameters.envVars }}:
+                ${{ pair.key }}: ${{ pair.value }}

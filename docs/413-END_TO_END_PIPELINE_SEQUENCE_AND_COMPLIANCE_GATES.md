@@ -30,7 +30,14 @@
 
 ## 1. Master Orchestration Philosophy
 
-While every domain folder preserves its standalone provisioning and destroy pipelines for targeted hotfixes, full landing zone deployments require deterministic cross-stack ordering. The root [`pipelines/`](../pipelines/) directory provides three Azure DevOps YAML orchestrators backed by reusable job and step templates:
+While every domain folder preserves its standalone provisioning and destroy pipelines for targeted hotfixes, full landing zone deployments require deterministic cross-stack ordering. The root [`pipelines/`](../pipelines/) directory provides five Azure DevOps YAML orchestrators covering **Day 0 Foundation -> Day 1 Provisioning -> Day 2 SRE & Live Drift -> Day N Decommission**:
+
+```mermaid
+flowchart LR
+    D0["Day 0: Foundation<br/>Day0-Bootstrap Stack<br/>tfstate & OIDC FICs"] --> D1["Day 1: Provisioning<br/>7-Stage Master DAG<br/>PR Offline Gates (10)"]
+    D1 --> D2["Day 2: SRE & Ops<br/>Live Drift Check<br/>AMBA, FinOps, StateOps"]
+    D2 --> DN["Decommission<br/>Unlock CanNotDelete<br/>7-Stage Reverse Destroy"]
+```
 
 *   **Zero Secret Exposure**: Every stage authenticates via Workload Identity Federation (`ARM_USE_OIDC: 'true'`) and passes sensitive values strictly through masked `env:` `TF_VAR_secret_*` mappings (`0` CLI `-var secret_*` flags).
 *   **Per-Stage Blast-Radius Isolation**: Each domain maintains an isolated `.tfstate` blob and distinct pipeline plan artifact (`plan-<layerKey>`), preventing state locks or naming collisions across concurrent stages.
@@ -124,28 +131,30 @@ Five stacks ship declarative [`caf_waf_compliance.tftest.hcl`](../App-Core/terra
 
 | Pipeline Asset | Purpose | Scope |
 | :--- | :--- | :--- |
+| [`00-day0-bootstrap-foundation-pipeline.yml`](../pipelines/00-day0-bootstrap-foundation-pipeline.yml) | Day-0 Remote State Storage (GZRS) and OIDC Federated Identity reconciliation | Foundation Tier |
 | [`01-master-caf-waf-provision-sequence-pipeline.yml`](../pipelines/01-master-caf-waf-provision-sequence-pipeline.yml) | End-to-end 7-stage forward deployment orchestrator | Full Ecosystem |
-| [`02-master-caf-waf-destroy-sequence-pipeline.yml`](../pipelines/02-master-caf-waf-destroy-sequence-pipeline.yml) | Reverse-dependency teardown with blast-radius gate | Full Ecosystem |
-| [`03-caf-waf-compliance-audit-pipeline.yml`](../pipelines/03-caf-waf-compliance-audit-pipeline.yml) | Non-mutating PR and nightly compliance matrix | All 9 TF Roots |
-| [`include-caf-waf-security-gates.yml`](../pipelines/templates/include-caf-waf-security-gates.yml) | Shared fmt, `terraform test`, TFLint, Checkov, Trivy | All 7 Stack Validators |
+| [`02-master-caf-waf-destroy-sequence-pipeline.yml`](../pipelines/02-master-caf-waf-destroy-sequence-pipeline.yml) | Reverse-dependency teardown with blast-radius gate and lock removal | Full Ecosystem |
+| [`03-caf-waf-compliance-audit-pipeline.yml`](../pipelines/03-caf-waf-compliance-audit-pipeline.yml) | Non-mutating PR and nightly compliance matrix | All 10 TF Roots |
+| [`04-day2-sre-drift-and-stateops-pipeline.yml`](../pipelines/04-day2-sre-drift-and-stateops-pipeline.yml) | Live cloud drift detection (`-detailed-exitcode`) and break-glass StateOps | All 7 Layers |
+| [`include-caf-waf-security-gates.yml`](../pipelines/templates/include-caf-waf-security-gates.yml) | Shared fmt, `terraform test`, TFLint, Checkov, Trivy | All Stack Validators |
 | [`jobs-provision-terraform-layer.yml`](../pipelines/templates/jobs-provision-terraform-layer.yml) | Parameterized Validate, Plan, Approve, Apply chain | Master Provisioning |
-| [`jobs-destroy-terraform-layer.yml`](../pipelines/templates/jobs-destroy-terraform-layer.yml) | Parameterized Init and Destroy job template | Master Teardown |
+| [`jobs-destroy-terraform-layer.yml`](../pipelines/templates/jobs-destroy-terraform-layer.yml) | Parameterized Init, Unlock, and Destroy job template | Master Teardown |
+| [`jobs-sre-layer-drift-and-stateops.yml`](../pipelines/templates/jobs-sre-layer-drift-and-stateops.yml) | Live `-detailed-exitcode` drift, state backups, and gated StateOps | Master SRE Ops |
 
 ## 6. Operational Runbook: Completing the Full Infrastructure Lifecycle
 
 ### 6.1 Phase 0: Remote State, Entra ID OIDC Federation, and Variable Groups
 
-1.  **Bootstrap Remote Backend**: Provision one dedicated Azure Storage Account container per layer (`platform-governance`, `shared-infra`, `app-users`, `aks`, `day2ops`, `app-catalog`, `app-core`) matching each stack's `backend "azurerm"` key in `providers.tf`.
-2.  **Configure Workload Identity Federation (OIDC)**: Bind passwordless Azure DevOps ARM Service Connections to Entra ID Managed Identities with tenant Management Group Contributor (for Tier 0), Subscription Owner/User Access Administrator, and Entra Graph API permissions (`App-Users`).
-3.  **Populate Masked Variable Groups**: Store sensitive inputs (`secret_mongodb_atlas_*`, `secret_appGatewayListenerSecure`, `secret_docker_registry_server_password`, etc.) exclusively inside Azure DevOps secret Library groups mapped to `env: TF_VAR_secret_*`.
+1.  **Execute Day-0 Bootstrap (IaC)**: Run [`scripts/day0-bootstrap-tfstate-and-oidc.sh`](../scripts/day0-bootstrap-tfstate-and-oidc.sh) against [`Day0-Bootstrap/`](../Day0-Bootstrap/) to create `rg-azuredevops-pro` / `sttfstateenterprisepro` (`GZRS`, Entra ID auth, 30-day soft delete, optional `CanNotDelete` lock), the private `citfstatefilespro` container, and Entra User Assigned Identities with OIDC Federated Identity Credentials. Keep subsequent OIDC rotations managed via [`00-day0-bootstrap-foundation-pipeline.yml`](../pipelines/00-day0-bootstrap-foundation-pipeline.yml).
+2.  **Populate Masked Variable Groups**: Store sensitive inputs (`secret_mongodb_atlas_*`, `secret_appGatewayListenerSecure`, `secret_docker_registry_server_password`, etc.) exclusively inside Azure DevOps secret Library groups mapped to `env: TF_VAR_secret_*`.
 
 ### 6.2 Phase 1: Local and Pull-Request Compliance Verification
 
 Before merging feature branches into `develop`, execute local validation and trigger PR validation via [`03-caf-waf-compliance-audit-pipeline.yml`](../pipelines/03-caf-waf-compliance-audit-pipeline.yml):
 
 *   Verify HCL formatting across all stacks (`terraform fmt -check -recursive`).
-*   Validate provider schemas across all **9** Terraform roots (`terraform init -backend=false && terraform validate`).
-*   Execute all **5** offline mocked `terraform test` suites (`Platform-Governance`, `Shared-Infra`, `AKS`, `App-Catalog`, `App-Core`).
+*   Validate provider schemas across all **10** Terraform roots (`terraform init -backend=false && terraform validate`).
+*   Execute all **6** offline mocked `terraform test` suites (`Day0-Bootstrap`, `Platform-Governance`, `Shared-Infra`, `AKS`, `App-Catalog`, `App-Core`).
 *   Resolve any `Checkov`, `Trivy`, `TFLint`, or `scripts/validate_mermaid.py` findings before requesting PR approval.
 
 ### 6.3 Phase 2 and Phase 3: Engineering Rollout and Production Hardening Promotion
@@ -155,8 +164,8 @@ Before merging feature branches into `develop`, execute local validation and tri
 
 ### 6.4 Phase 4 and Phase 5: Day-2 Observability and Safe Reverse Decommissioning
 
-1.  **Day-2 Operations**: Monitor Centralized Log Analytics Workspaces (`allLogs` / `AllMetrics`), respond to **AMBA** email/Action Group notifications (`UnhealthyHostCount`, `Http5xx`, AKS CPU/Mem), track App Service Plan autoscaling events, and review `80%`/`100%`/`110%` FinOps budget alerts plus weekly scheduled [`03-caf-waf-compliance-audit-pipeline.yml`](../pipelines/03-caf-waf-compliance-audit-pipeline.yml) drift reports.
-2.  **Safe Teardown**: If `enable_resource_locks = true` was applied in `pro`, first apply `enable_resource_locks = false` across locked layers to remove `CanNotDelete` locks cleanly, then execute [`02-master-caf-waf-destroy-sequence-pipeline.yml`](../pipelines/02-master-caf-waf-destroy-sequence-pipeline.yml) and approve `Destroy_Approval_Gate` to tear down layers in reverse dependency order (`App-Core` down to `Platform-Governance`).
+1.  **Day-2 SRE Operations and Live Drift**: Monitor Centralized Log Analytics Workspaces (`allLogs` / `AllMetrics`), respond to **AMBA** email/Action Group notifications (`UnhealthyHostCount`, `Http5xx`, AKS CPU/Mem), track App Service Plan autoscaling events, review `80%`/`100%`/`110%` FinOps budget alerts, and rely on weekday [`04-day2-sre-drift-and-stateops-pipeline.yml`](../pipelines/04-day2-sre-drift-and-stateops-pipeline.yml) runs (`terraform plan -detailed-exitcode` across all 7 live layers, plus on-demand `state-list-and-backup`, `refresh-only`, `force-unlock`, `state-rm`, and `state-import` with pre-change backups and `ManualValidation@0` gates).
+2.  **Safe Teardown**: Keep `unlockProductionLocksBeforeDestroy: true` on [`02-master-caf-waf-destroy-sequence-pipeline.yml`](../pipelines/02-master-caf-waf-destroy-sequence-pipeline.yml) so `CanNotDelete` locks are removed cleanly before `terraform destroy`, approve `Destroy_Approval_Gate`, and tear down layers in reverse dependency order (`App-Core` down to `Platform-Governance`).
 
 ---
 

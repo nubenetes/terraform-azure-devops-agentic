@@ -5,7 +5,7 @@
 [![Reviewed By: Antigravity Gemini 4 Carbon & Hydrogen](https://img.shields.io/badge/Reviewed%20By-Antigravity%20Gemini%204%20Carbon%20%26%20Hydrogen-0F9D58.svg)](https://github.com/nubenetes/terraform-azure-devops-agentic)
 [![Status: Untested PoC](https://img.shields.io/badge/Status-Untested%20PoC-orange.svg)](https://github.com/nubenetes/terraform-azure-devops-agentic)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-green.svg)](LICENSE)
-[![Release: 2.4.2-agentic](https://img.shields.io/badge/Release-2.4.2--agentic-blueviolet.svg)](CHANGELOG.md)
+[![Release: 2.5.0-agentic](https://img.shields.io/badge/Release-2.5.0--agentic-blueviolet.svg)](CHANGELOG.md)
 [![Azure CAF Dec 2026: Compliant](https://img.shields.io/badge/Azure_CAF_Dec_2026-Compliant-0078D4.svg)](docs/151-CAF_2026_AND_WAF_COMPLIANCE_ARCHITECTURE.md)
 [![Well-Architected Dec 2026: 5 Pillars](https://img.shields.io/badge/Well--Architected_Dec_2026-5_Pillars-107C10.svg)](docs/151-CAF_2026_AND_WAF_COMPLIANCE_ARCHITECTURE.md)
 [![Repo Footprint: 4.9 MB](https://img.shields.io/badge/Repo%20Footprint-4.9%20MB-brightgreen.svg)](https://github.com/nubenetes/terraform-azure-devops-agentic)
@@ -41,7 +41,7 @@
 [![Ingress: App Gateway WAF v2](https://img.shields.io/badge/Ingress-App%20Gateway%20WAF%20v2-008AD7.svg)](https://learn.microsoft.com/en-us/azure/web-application-firewall/ag/ag-overview)
 [![Data Link: Azure Private Link](https://img.shields.io/badge/Data%20Link-Azure%20Private%20Link-informational.svg)](https://learn.microsoft.com/en-us/azure/private-link/)
 [![Observability: Prometheus & Grafana](https://img.shields.io/badge/Observability-Prometheus%20%26%20Grafana-E6522C.svg?logo=prometheus&logoColor=white)](https://prometheus.io)
-[![Diagrams: 75 Native Mermaid SVGs](https://img.shields.io/badge/Diagrams-75%20Mermaid%20SVGs-FF3670.svg?logo=mermaid&logoColor=white)](README.md#31-global-enterprise-architecture-diagram-mermaid)
+[![Diagrams: 76 Native Mermaid SVGs](https://img.shields.io/badge/Diagrams-76%20Mermaid%20SVGs-FF3670.svg?logo=mermaid&logoColor=white)](README.md#31-global-enterprise-architecture-diagram-mermaid)
 
 ---
 
@@ -54,8 +54,9 @@
 > * **Comprehensive Multi-Stack Audit & Remediation (`v2.2.0-agentic`–`v2.2.1-agentic`, December 2026)**: Audited and remediated across all 8 Terraform stacks, DevOps pipelines, IPAM allocations (`10.240.0.0/16` non-overlapping AKS ranges), and Microsoft Entra/Defender GUIDs by **Google Antigravity** using **Gemini 4 Carbon** and **Gemini 4 Hydrogen**.
 > * **CAF-2026 & Azure WAF 2026 Compliance Architecture (`v2.3.0-agentic`, December 2026)**: Elevated with `Platform-Governance/` CAF Management Groups & Azure Policies, Hub-Spoke & Private Link DNS backbones, WAF Policy `DRS 2.1` + `BotManager 1.0`, Multi-AZ & Storage/KV/AppService/AKS hardening (without AVM), `Checkov`/`TFLint`/`Trivy` pipeline gates, 3 Master Sequenced DevOps Pipelines, and 5 native `terraform test` suites by **Google Antigravity** using **Gemini 4 Carbon** and **Gemini 4 Hydrogen**.
 > * **Azure Well-Architected Framework (5 Pillars, Dec 2026) & CAF Dec 2026 Full Alignment (`v2.4.0-agentic`–`v2.4.2-agentic`, December 2026)**: Extended with CAF Workload Landing Zones & AI Landing Zone (`mg-caf-*-lz-ai`), 9 MG-scoped Azure Policy guardrails (including `CostCentre` tag enforcement & `Modify` tag inheritance + Corp NIC Public IP deny), Defender for ARM (`PerApiCall`), Azure Monitor Diagnostic Settings (`allLogs`/`AllMetrics`), AMBA baseline Action Groups & Metric Alerts, FinOps monthly subscription & per-RG consumption budgets (`80%`/`100%`/`110%`), Capacity Resilience App Service Plan autoscaling, Production zero-cold-start Edge capacity (`agw_min_capacity = 2`), opt-in `CanNotDelete` resource locks, directly rendered CAF/WAF/Lifecycle Mermaid diagrams, 3-era delta inventory, and full end-to-end master pipeline automation (cross-stage Hub-to-Spoke `exportHub` wiring, all secret variable groups, SSH key download, Entra CSA post-apply hook, and automated `unlockBeforeDestroy` lock removal on Terraform `1.15.6`) by **Google Antigravity** using **Gemini 4 Carbon** and **Gemini 4 Hydrogen**.
+> * **Complete Day-0 -> Day-1 -> Day-2 SRE -> Decommission Lifecycle (`v2.5.0-agentic`, December 2026)**: Added executable Day-0 IaC bootstrap stack [`Day0-Bootstrap/`](Day0-Bootstrap/) (custom `day0_foundation_module` for `GZRS` remote state & OIDC Federated Identity Credentials + 6th native `terraform test` suite), [`scripts/day0-bootstrap-tfstate-and-oidc.sh`](scripts/day0-bootstrap-tfstate-and-oidc.sh), [`pipelines/00-day0-bootstrap-foundation-pipeline.yml`](pipelines/00-day0-bootstrap-foundation-pipeline.yml), and master Day-2 SRE live drift detection (`-detailed-exitcode`) & break-glass 7-layer StateOps pipeline [`pipelines/04-day2-sre-drift-and-stateops-pipeline.yml`](pipelines/04-day2-sre-drift-and-stateops-pipeline.yml) by **Google Antigravity** using **Gemini 4 Carbon** and **Gemini 4 Hydrogen**.
 >
-> **Testing Status**: **9/9 TERRAFORM ROOTS VALIDATED OFFLINE + 5/5 NATIVE `terraform test` SUITES PASSING; UNTESTED IN A LIVE AZURE TENANT**.
+> **Testing Status**: **10/10 TERRAFORM ROOTS VALIDATED OFFLINE + 6/6 NATIVE `terraform test` SUITES PASSING; UNTESTED IN A LIVE AZURE TENANT**.
 > Unlike the base repository [`nubenetes/terraform-azure-devops`](https://github.com/nubenetes/terraform-azure-devops) (which was rigorously deployed, tested, and validated in a live enterprise Microsoft Azure cloud environment with active subscriptions, live AKS clusters, MongoDB Atlas tenants, and operational pipelines), **this modernized codebase has passed `terraform validate` and static Azure API readiness checks offline, but has NOT been executed or verified against live Azure subscriptions, Azure DevOps instances, or MongoDB Atlas clusters**.
 >
 > **Operational Expectation**: Because this codebase modernizes major provider versions (including the breaking architectural changes of **AzureRM v4.x**, **AzureAD / Entra ID v3.x**, and **MongoDB Atlas v1.25+ `mongodbatlas_advanced_cluster`**) and introduces modernized DevSecOps pipelines with Workload Identity Federation (OIDC) and secretless parameterization, **it will probably NOT work out-of-the-box as smoothly as the base repository**. 
@@ -840,7 +841,7 @@ The validation stages incorporate automated security inspection points for **Che
 
 | Architectural Dimension | Base Repository (`nubenetes/terraform-azure-devops`) | Modernized Agentic Repository (`terraform-azure-devops-agentic`) | Architectural Rationale & Benefit |
 | :--- | :--- | :--- | :--- |
-| **Testing & Deployment Status** | **Tested and validated in real Azure enterprise environment**. | **9/9 Roots Validated Offline + 5/5 Native `terraform test` Suites Passing (Untested Live)** — generated by **Gemini 3.8 Flash** and reviewed/hardened for CAF-2026 and Azure WAF 2026 by **Gemini 4 Carbon** & **Gemini 4 Hydrogen** in **Google Antigravity**. | Transparent declaration of operational reality: base repo had verified live deployment; agentic repo is offline-validated with mocked `terraform test` suites and ready for sandbox testing. |
+| **Testing & Deployment Status** | **Tested and validated in real Azure enterprise environment**. | **10/10 Roots Validated Offline + 6/6 Native `terraform test` Suites Passing (Untested Live)** — generated by **Gemini 3.8 Flash** and reviewed/hardened for CAF-2026 and Azure WAF 2026 by **Gemini 4 Carbon** & **Gemini 4 Hydrogen** in **Google Antigravity**. | Transparent declaration of operational reality: base repo had verified live deployment; agentic repo is offline-validated with mocked `terraform test` suites and ready for sandbox testing. |
 | **Terraform Core Engine** | `~> 1.4.5` / `~> 1.5.2` (Legacy 2023 release) | `>= 1.9.0, < 2.0.0` (Targeting 1.10+ / 1.15+ / 1.16+ standards) | Unlocks continuous validation (`check` blocks), cross-variable `validation`, native `templatefile()`, and declarative `removed` and `import` blocks. |
 | **AzureRM Provider (`azurerm`)** | `~> 3.62.1` / `~> 3.63.0` (AzureRM v3) | `~> 4.0` (AzureRM v4.x standard) | Modernizes Azure provider to v4.x (`resource_provider_registrations = "none"`, `auto_scaling_enabled`, `rbac_authorization_enabled`, `dns_zone_ids`, `storage_account_id`, `docker_image_name`). |
 | **AzureAD / Entra ID Provider** | `~> 2.39.0` (Legacy Azure AD Graph era) | `~> 3.0` (Microsoft Graph API v1.0 standard) | Aligns with Microsoft Graph API v1.0 (`.client_id`, `application_id = ...id`, `authorized_client_id`, and `.object_id` GUID vs Graph URI `.id`). |
@@ -899,6 +900,8 @@ terraform-azure-devops-agentic/
 ├── App-Users-Config/                 # Declarative YAML tenant user inventories
 │   ├── 30-internal-users-mainbranch.yaml
 │   └── 50-external-users-mainbranch.yaml
+├── Day0-Bootstrap/                   # Day-0: Remote state storage (GZRS) & OIDC Federated Identities
+│   └── terraform-manifests/          # Custom day0_foundation_module + native tests (6th suite)
 ├── Day2-ops/                         # Post-provisioning observability & ingress
 │   ├── manifests/                    # Kubernetes ConfigMaps, Namespaces, Pods
 │   ├── templates/                    # Day2 pipeline templates
@@ -919,10 +922,15 @@ terraform-azure-devops-agentic/
 │   ├── templates/                    # Validate (TFLint/Checkov/Trivy), Plan, Apply & Destroy templates
 │   └── terraform-manifests/          # Custom caf_management_groups_module + native tests
 ├── pipelines/                        # Master End-to-End Sequenced Orchestrators & Compliance Gates
-│   ├── templates/                    # Shared security gates & forward/reverse layer job templates
+│   ├── templates/                    # Security gates & layer provision/destroy/SRE job templates
+│   ├── 00-day0-bootstrap-foundation-pipeline.yml          # Day-0 remote state & OIDC reconciliation
 │   ├── 01-master-caf-waf-provision-sequence-pipeline.yml  # 7-layer forward DAG orchestrator
 │   ├── 02-master-caf-waf-destroy-sequence-pipeline.yml    # 7-layer reverse teardown orchestrator
-│   └── 03-caf-waf-compliance-audit-pipeline.yml           # Scheduled PR/weekly drift & policy audit
+│   ├── 03-caf-waf-compliance-audit-pipeline.yml           # Scheduled PR/weekly offline audit (10 roots)
+│   └── 04-day2-sre-drift-and-stateops-pipeline.yml        # Weekday live drift & 7-layer StateOps surgery
+├── scripts/
+│   ├── day0-bootstrap-tfstate-and-oidc.sh                 # Executable Day-0 bootstrap CLI wrapper
+│   └── validate_mermaid.py                                # Mermaid diagram quality auditor
 ├── AGENTS.md                         # Cross-agent architectural instructions
 ├── CHANGELOG.md                      # Detailed release history and modernization log
 ├── GEMINI.md                         # Antigravity agent instructions and guidelines
@@ -951,23 +959,23 @@ Due to inter-layer dependencies, the infrastructure tiers must be applied in str
 6.  **App-Catalog**: Registers per-tenant catalog services with WAF Policy `DRS 2.1`, Private Endpoints, per-tenant diagnostics/AMBA/Autoscale/FinOps budgets, and tenant databases.
 7.  **Day2-Ops**: Deploys Ingress-NGINX controllers, cert-manager, and Prometheus monitoring.
 
-### 12.3 Completing the Full End-to-End Lifecycle (Bootstrap, Provision, Harden, Operate, and Destroy)
+### 12.3 Completing the Full End-to-End Lifecycle (Day 0, Day 1, Day 2 SRE, and Decommission)
 
 ```mermaid
 flowchart LR
-    P0["Phase 0: Bootstrap<br/>Remote State & OIDC<br/>TF_VAR_secret_* Env"] --> P1["Phase 1: Offline Gate<br/>fmt & validate 9/9<br/>terraform test 5/5"]
+    P0["Phase 0: Day-0 Stack<br/>Day0-Bootstrap & OIDC<br/>TF_VAR_secret_* Env"] --> P1["Phase 1: Offline Gate<br/>fmt & validate 10/10<br/>terraform test 6/6"]
     P1 --> P2["Phase 2: ENG Rollout<br/>develop Branch DAG<br/>PoC-Safe Cost Tier"]
     P2 --> P3["Phase 3: PRO Harden<br/>main ManualValidation<br/>FW, PE & Locks On"]
-    P3 --> P4["Phase 4: Day-2 Ops<br/>AMBA Alerts & Logs<br/>FinOps Budget Audits"]
+    P3 --> P4["Phase 4: Day-2 SRE<br/>AMBA, FinOps & Drift<br/>StateOps Break-Glass"]
     P4 --> P5["Phase 5: Decommission<br/>Disable Locks First<br/>Reverse 7-Tier Destroy"]
 ```
 
-1.  **Phase 0 — Bootstrap Remote State, Entra OIDC & Variable Groups**: Provision one Azure Storage backend container per tier, register Workload Identity Federation (`ARM_USE_OIDC=true`) Service Connections, and store secrets exclusively in Azure DevOps Variable Groups mapped to `env: TF_VAR_secret_*`.
-2.  **Phase 1 — Offline & Pull-Request Compliance Gate**: Run `terraform fmt -check -recursive`, `terraform validate` (9 roots), `terraform test` (5 suites), and trigger [`03-caf-waf-compliance-audit-pipeline.yml`](pipelines/03-caf-waf-compliance-audit-pipeline.yml) (`TFLint`, `Checkov`, `Trivy`).
-3.  **Phase 2 — Engineering Rollout (`develop` -> `eng`)**: Trigger [`01-master-caf-waf-provision-sequence-pipeline.yml`](pipelines/01-master-caf-waf-provision-sequence-pipeline.yml) on `develop` using PoC-safe FinOps defaults while keeping diagnostics, AMBA alerts, and budgets active.
-4.  **Phase 3 — Production Hardening Promotion (`main` -> `pro`)**: Merge via PR to `main`, approve each `ManualValidation@0` gate, and enable Corp hardening toggles directly from the [`01-master-caf-waf-provision-sequence-pipeline.yml`](pipelines/01-master-caf-waf-provision-sequence-pipeline.yml) parameters (`enableSubscriptionAssociations`, `enableAzureFirewall`, `enableHubSpokePeering` with automatic cross-stage Hub output wiring, `enableForcedTunneling`, `enablePrivateEndpoints`, `enableAppServiceZoneBalancing`, `enableResourceLocks`).
-5.  **Phase 4 — Day-2 Observability & FinOps Governance**: Track `allLogs` streams in Log Analytics, AMBA notifications (`UnhealthyHostCount`, `Http5xx`, AKS CPU/Mem), App Service Plan autoscale events, and monthly `80%`/`100%`/`110%` FinOps budget alerts.
-6.  **Phase 5 — Safe Unlock & Reverse Teardown**: Keep `unlockProductionLocksBeforeDestroy: true` on [`02-master-caf-waf-destroy-sequence-pipeline.yml`](pipelines/02-master-caf-waf-destroy-sequence-pipeline.yml) (which automatically runs `-var enable_resource_locks=false` before `terraform destroy` on locked `pro` layers) and execute the reverse sequence (`App-Core` down to `Platform-Governance`). See [`docs/151`](docs/151-CAF_2026_AND_WAF_COMPLIANCE_ARCHITECTURE.md#8-end-to-end-lifecycle-completion-guide) and [`docs/413`](docs/413-END_TO_END_PIPELINE_SEQUENCE_AND_COMPLIANCE_GATES.md#6-operational-runbook-completing-the-full-infrastructure-lifecycle) for details.
+1.  **Phase 0 (Day 0) — Executable Foundation Bootstrap & OIDC**: Execute [`scripts/day0-bootstrap-tfstate-and-oidc.sh`](scripts/day0-bootstrap-tfstate-and-oidc.sh) against [`Day0-Bootstrap/`](Day0-Bootstrap/) to create the `GZRS` remote state backend (`rg-azuredevops-pro` / `sttfstateenterprisepro` / `citfstatefilespro`) and Entra OIDC Federated Identity Credentials (reconciled ongoing by [`00-day0-bootstrap-foundation-pipeline.yml`](pipelines/00-day0-bootstrap-foundation-pipeline.yml)), then store secrets in Azure DevOps Variable Groups mapped to `env: TF_VAR_secret_*`.
+2.  **Phase 1 (Shift-Left CI) — Offline & PR Compliance Gate**: Run `terraform fmt -check -recursive`, `terraform validate` (**10** roots), `terraform test` (**6** suites), and trigger [`03-caf-waf-compliance-audit-pipeline.yml`](pipelines/03-caf-waf-compliance-audit-pipeline.yml) (`TFLint`, `Checkov`, `Trivy`).
+3.  **Phase 2 (Day 1 ENG) — Engineering Rollout (`develop` -> `eng`)**: Trigger [`01-master-caf-waf-provision-sequence-pipeline.yml`](pipelines/01-master-caf-waf-provision-sequence-pipeline.yml) on `develop` using PoC-safe FinOps defaults while keeping diagnostics, AMBA alerts, and budgets active.
+4.  **Phase 3 (Day 1 PRO) — Production Hardening Promotion (`main` -> `pro`)**: Merge via PR to `main`, approve each `ManualValidation@0` gate, and enable Corp hardening toggles directly from [`01-master-caf-waf-provision-sequence-pipeline.yml`](pipelines/01-master-caf-waf-provision-sequence-pipeline.yml) (`enableSubscriptionAssociations`, `enableAzureFirewall`, `enableHubSpokePeering`, `enableForcedTunneling`, `enablePrivateEndpoints`, `enableAppServiceZoneBalancing`, `enableResourceLocks`).
+5.  **Phase 4 (Day 2 SRE) — Live Drift Detection, Observability, FinOps & StateOps**: Monitor Log Analytics (`allLogs`), AMBA alerts, autoscale events, monthly `80%`/`100%`/`110%` FinOps budgets, and weekday live Azure drift detection + gated 7-layer StateOps (`state-list-and-backup`, `refresh-only`, `force-unlock`, `state-rm`, `state-import`) via [`04-day2-sre-drift-and-stateops-pipeline.yml`](pipelines/04-day2-sre-drift-and-stateops-pipeline.yml).
+6.  **Phase 5 (Decommission) — Safe Unlock & Reverse Teardown**: Keep `unlockProductionLocksBeforeDestroy: true` on [`02-master-caf-waf-destroy-sequence-pipeline.yml`](pipelines/02-master-caf-waf-destroy-sequence-pipeline.yml) (removes `CanNotDelete` locks before `terraform destroy`) and execute the reverse sequence (`App-Core` down to `Platform-Governance`). See [`docs/151`](docs/151-CAF_2026_AND_WAF_COMPLIANCE_ARCHITECTURE.md#8-end-to-end-lifecycle-completion-guide) and [`docs/413`](docs/413-END_TO_END_PIPELINE_SEQUENCE_AND_COMPLIANCE_GATES.md#6-operational-runbook-completing-the-full-infrastructure-lifecycle) for details.
 
 ---
 

@@ -252,17 +252,17 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-    P0["Phase 0: Bootstrap<br/>Remote State & OIDC<br/>TF_VAR_secret_* Env"] --> P1["Phase 1: Offline Gate<br/>fmt & validate 9/9<br/>terraform test 5/5"]
+    P0["Phase 0: Day-0 Stack<br/>Day0-Bootstrap & OIDC<br/>TF_VAR_secret_* Env"] --> P1["Phase 1: Offline Gate<br/>fmt & validate 10/10<br/>terraform test 6/6"]
     P1 --> P2["Phase 2: ENG Rollout<br/>develop Branch DAG<br/>PoC-Safe Cost Tier"]
     P2 --> P3["Phase 3: PRO Harden<br/>main ManualValidation<br/>FW, PE & Locks On"]
-    P3 --> P4["Phase 4: Day-2 Ops<br/>AMBA Alerts & Logs<br/>FinOps Budget Audits"]
+    P3 --> P4["Phase 4: Day-2 SRE<br/>AMBA, FinOps & Drift<br/>StateOps Break-Glass"]
     P4 --> P5["Phase 5: Decommission<br/>Disable Locks First<br/>Reverse 7-Tier Destroy"]
 ```
 
 Follow these six sequential phases to execute the entire cloud lifecycle in a live tenant (see [`413-END_TO_END_PIPELINE_SEQUENCE_AND_COMPLIANCE_GATES.md`](./413-END_TO_END_PIPELINE_SEQUENCE_AND_COMPLIANCE_GATES.md) for pipeline parameters):
 
-1.  **Phase 0 — Bootstrap Remote State, OIDC, and Variable Groups**: Create one Azure Storage Blob backend container per tier (`platform-governance` through `day2ops`), register Workload Identity Federation (OIDC) Azure DevOps Service Connections, and populate masked Variable Groups (`env: TF_VAR_secret_*`).
-2.  **Phase 1 — Local and PR Static Compliance Verification**: Verify formatting, syntax, mocked compliance tests, Checkov, Trivy, and TFLint locally before opening a PR to `develop`:
+1.  **Phase 0 — Day-0 Foundation Bootstrap (`Day0-Bootstrap/` & `scripts/day0-bootstrap-tfstate-and-oidc.sh`)**: Run [`scripts/day0-bootstrap-tfstate-and-oidc.sh`](../scripts/day0-bootstrap-tfstate-and-oidc.sh) to provision the remote state Storage Account (`rg-azuredevops-pro` / `sttfstateenterprisepro`), private container (`citfstatefilespro`), and Entra OIDC Federated Identity Credentials (managed ongoing via [`00-day0-bootstrap-foundation-pipeline.yml`](../pipelines/00-day0-bootstrap-foundation-pipeline.yml)), then populate masked Variable Groups (`env: TF_VAR_secret_*`).
+2.  **Phase 1 — Local and PR Static Compliance Verification**: Verify formatting, syntax across **10** roots, **6** mocked compliance test suites, Checkov, Trivy, and TFLint locally before opening a PR to `develop`:
     ```bash
     terraform fmt -check -recursive
     terraform validate
@@ -270,8 +270,8 @@ Follow these six sequential phases to execute the entire cloud lifecycle in a li
     ```
 3.  **Phase 2 — Engineering (`develop`) 7-Tier Provisioning**: Trigger [`01-master-caf-waf-provision-sequence-pipeline.yml`](../pipelines/01-master-caf-waf-provision-sequence-pipeline.yml) on `develop`. All 7 stages execute sequentially in PoC-safe cost mode (`Free` Defender/AKS SLA, NAT Gateway instead of Azure Firewall, `agw_min_capacity = 0`).
 4.  **Phase 3 — Production (`main`) Hardened Promotion**: Promote `develop -> main` via PR, approve each `ManualValidation@0` gate, and enable Corp Landing Zone hardening toggles (`enable_subscription_associations`, `enable_azure_firewall`, `enable_hub_peering`, `enable_private_endpoints`, `enable_app_service_zone_balancing`, `enable_resource_locks`).
-5.  **Phase 4 — Day-2 Observability and FinOps Operations**: Monitor Log Analytics diagnostic workspaces (`allLogs`), AMBA Metric Alerts (`UnhealthyHostCount`, `Http5xx`, AKS CPU/Mem), Service Plan autoscale events, and monthly `80%`/`100%`/`110%` FinOps Consumption Budget notifications, plus weekly scheduled runs of [`03-caf-waf-compliance-audit-pipeline.yml`](../pipelines/03-caf-waf-compliance-audit-pipeline.yml).
-6.  **Phase 5 — Safe Unlock and Reverse-Order Teardown**: If `CanNotDelete` resource locks were enabled in `pro`, apply `enable_resource_locks = false` first so Azure permits deletion, then execute [`02-master-caf-waf-destroy-sequence-pipeline.yml`](../pipelines/02-master-caf-waf-destroy-sequence-pipeline.yml) (Stage 0 Blast-Radius Approval -> `App-Core` -> `App-Catalog` -> `Day2-ops` -> `AKS` -> `App-Users` -> `Shared-Infra` -> `Platform-Governance`).
+5.  **Phase 4 — Day-2 SRE, Drift Detection, and FinOps Operations**: Monitor Log Analytics diagnostic workspaces (`allLogs`), AMBA Metric Alerts (`UnhealthyHostCount`, `Http5xx`, AKS CPU/Mem), Service Plan autoscale events, monthly `80%`/`100%`/`110%` FinOps budgets, plus weekday live cloud drift detection (`-detailed-exitcode`) and gated 7-layer StateOps break-glass surgery via [`04-day2-sre-drift-and-stateops-pipeline.yml`](../pipelines/04-day2-sre-drift-and-stateops-pipeline.yml).
+6.  **Phase 5 — Safe Unlock and Reverse-Order Teardown**: Keep `unlockProductionLocksBeforeDestroy: true` on [`02-master-caf-waf-destroy-sequence-pipeline.yml`](../pipelines/02-master-caf-waf-destroy-sequence-pipeline.yml) so `CanNotDelete` locks are safely removed prior to destruction (Stage 0 Blast-Radius Approval -> `App-Core` -> `App-Catalog` -> `Day2-ops` -> `AKS` -> `App-Users` -> `Shared-Infra` -> `Platform-Governance`).
 
 ---
 

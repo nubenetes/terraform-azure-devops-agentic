@@ -1,5 +1,5 @@
 # Continuous CAF-2026 & Azure WAF 2026 Non-Mutating Compliance Audit Pipeline
-# Validates all 9 Terraform root configurations, executes all 5 native terraform test
+# Validates all 10 Terraform root configurations, executes all 6 native terraform test
 # suites, runs TFLint/Checkov/Trivy, and verifies Mermaid diagram integrity.
 
 trigger:
@@ -34,9 +34,12 @@ stages:
   displayName: 'Shift-Left CAF/WAF 2026 Compliance Matrix'
   jobs:
   - job: ValidateAndScanAllRoots
-    displayName: 'Validate 9 TF Roots & Security Scan'
+    displayName: 'Validate 10 TF Roots & Security Scan'
     strategy:
       matrix:
+        Day0Bootstrap:
+          ROOT_DIR: 'Day0-Bootstrap/terraform-manifests'
+          HAS_TESTS: 'true'
         PlatformGovernance:
           ROOT_DIR: 'Platform-Governance/terraform-manifests'
           HAS_TESTS: 'true'

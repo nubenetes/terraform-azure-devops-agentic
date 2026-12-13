@@ -1,0 +1,422 @@
+# Master Day-2 SRE Live Cloud Drift Detection & 7-Layer StateOps Pipeline
+# Completes the IaC/DevSecOps/SRE Day-2 loop:
+#   - Scheduled weekday live Azure drift detection (-detailed-exitcode) across all 7 layers
+#   - State inventory & pull backups (state-list-and-backup)
+#   - Break-glass SRE StateOps (refresh-only, force-unlock, state-rm, state-import) with
+#     pre-change state backups, ManualValidation@0 gates, OIDC, and masked TF_VAR_ secrets.
+
+trigger: none
+pr: none
+
+schedules:
+- cron: '0 5 * * 1-5'
+  displayName: 'Weekday Live Cloud Drift Detection (All 7 CAF/WAF Layers)'
+  branches:
+    include:
+    - main
+  always: true
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+parameters:
+- name: operationMode
+  displayName: 'SRE Operation Mode'
+  type: string
+  default: 'drift-detection'
+  values:
+  - 'drift-detection'
+  - 'state-list-and-backup'
+  - 'refresh-only'
+  - 'force-unlock'
+  - 'state-rm'
+  - 'state-import'
+- name: targetLayer
+  displayName: 'Target Layer (Select a single layer for mutating StateOps modes)'
+  type: string
+  default: 'all'
+  values:
+  - 'all'
+  - 'platform_governance'
+  - 'shared_infra'
+  - 'app_users'
+  - 'aks'
+  - 'day2_ops'
+  - 'app_catalog'
+  - 'app_core'
+- name: targetPlatformEnvironment
+  displayName: 'Platform & Compute Tier Environment'
+  type: string
+  default: 'eng'
+  values:
+  - 'eng'
+  - 'pro'
+- name: targetAppEnvironment
+  displayName: 'Application Tier Environment'
+  type: string
+  default: 'dev'
+  values:
+  - 'dev'
+  - 'qa'
+  - 'uat'
+  - 'pre'
+  - 'pro'
+- name: resourceAddress
+  displayName: 'Terraform Resource Address (for state-rm or state-import)'
+  type: string
+  default: 'none'
+- name: azureResourceId
+  displayName: 'Azure Resource ID (for state-import)'
+  type: string
+  default: 'none'
+- name: lockId
+  displayName: 'Terraform State Lock UUID (for force-unlock)'
+  type: string
+  default: 'none'
+
+variables:
+  TERRAFORM_VERSION: '1.15.6'
+  ARM_USE_OIDC: 'true'
+  RESOURCE_GROUP_NAME_TERRAFORM_STATE: 'rg-azuredevops-pro'
+  STORAGE_ACCOUNT_NAME: 'sttfstateenterprisepro'
+  CONTAINER_NAME: 'citfstatefilespro'
+  SERVICE_CONNECTION_NAME_TFSTATE: 'svccon-sharedinfra-devops'
+  ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
+    GIT_BRANCH: 'main'
+  ${{ else }}:
+    GIT_BRANCH: 'develop'
+
+stages:
+- stage: SRE_PlatformGovernance
+  displayName: 'SRE: Platform-Governance'
+  condition: or(eq('${{ parameters.targetLayer }}', 'all'), eq('${{ parameters.targetLayer }}', 'platform_governance'))
+  variables:
+  - template: ../Platform-Governance/configuration/shared-azure-devops-pipeline-vars.yml
+  - template: ../Platform-Governance/configuration/developbranch-service-connections.yml
+  - ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
+    - template: ../Platform-Governance/configuration/mainbranch-service-connections.yml
+  - group: DevOps-aks
+  - ${{ if eq(parameters.targetPlatformEnvironment, 'pro') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_PRO)
+  - ${{ else }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_ENG)
+  jobs:
+  - template: templates/jobs-sre-layer-drift-and-stateops.yml
+    parameters:
+      layerKey: 'platform_governance'
+      displayLabel: 'Platform-Governance'
+      workingDirectory: '$(System.DefaultWorkingDirectory)/Platform-Governance/terraform-manifests'
+      tfstateKey: 'platform-governance-$(GIT_BRANCH)branch-${{ parameters.targetPlatformEnvironment }}.tfstate'
+      serviceConnectionName: $(STAGE_SERVICE_CONNECTION)
+      serviceConnectionTfstate: $(SERVICE_CONNECTION_NAME_TFSTATE)
+      targetEnvironment: '${{ parameters.targetPlatformEnvironment }}'
+      operationMode: '${{ parameters.operationMode }}'
+      targetLayer: '${{ parameters.targetLayer }}'
+      planCommandOptions: '-var environment=${{ parameters.targetPlatformEnvironment }} -var gitbranch=$(GIT_BRANCH) -var-file="${{ parameters.targetPlatformEnvironment }}-$(GIT_BRANCH)branch.tfvars"'
+      resourceAddress: '${{ parameters.resourceAddress }}'
+      azureResourceId: '${{ parameters.azureResourceId }}'
+      lockId: '${{ parameters.lockId }}'
+
+- stage: SRE_SharedInfra
+  displayName: 'SRE: Shared-Infra'
+  dependsOn: []
+  condition: or(eq('${{ parameters.targetLayer }}', 'all'), eq('${{ parameters.targetLayer }}', 'shared_infra'))
+  variables:
+  - template: ../Shared-Infra/configuration/shared-azure-devops-pipeline-vars.yml
+  - template: ../Shared-Infra/configuration/developbranch-service-connections.yml
+  - ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
+    - template: ../Shared-Infra/configuration/mainbranch-service-connections.yml
+  - group: DevOps-aks
+  - ${{ if eq(parameters.targetPlatformEnvironment, 'pro') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_PRO)
+  - ${{ else }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_ENG)
+  jobs:
+  - template: templates/jobs-sre-layer-drift-and-stateops.yml
+    parameters:
+      layerKey: 'shared_infra'
+      displayLabel: 'Shared-Infra'
+      workingDirectory: '$(System.DefaultWorkingDirectory)/Shared-Infra/terraform-manifests'
+      tfstateKey: 'sharedinfra-$(GIT_BRANCH)branch-${{ parameters.targetPlatformEnvironment }}.tfstate'
+      serviceConnectionName: $(STAGE_SERVICE_CONNECTION)
+      serviceConnectionTfstate: $(SERVICE_CONNECTION_NAME_TFSTATE)
+      targetEnvironment: '${{ parameters.targetPlatformEnvironment }}'
+      operationMode: '${{ parameters.operationMode }}'
+      targetLayer: '${{ parameters.targetLayer }}'
+      planCommandOptions: '-var environment=${{ parameters.targetPlatformEnvironment }} -var gitbranch=$(GIT_BRANCH) -var-file="${{ parameters.targetPlatformEnvironment }}-$(GIT_BRANCH)branch.tfvars"'
+      resourceAddress: '${{ parameters.resourceAddress }}'
+      azureResourceId: '${{ parameters.azureResourceId }}'
+      lockId: '${{ parameters.lockId }}'
+
+- stage: SRE_AppUsers
+  displayName: 'SRE: App-Users'
+  dependsOn: []
+  condition: or(eq('${{ parameters.targetLayer }}', 'all'), eq('${{ parameters.targetLayer }}', 'app_users'))
+  variables:
+  - template: ../App-Users/configuration/shared-azure-devops-pipeline-vars.yaml
+  - template: ../App-Users/configuration/variable-group.yaml
+  - template: ../App-Users/configuration/developbranch-service-connections.yaml
+  - ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
+    - template: ../App-Users/configuration/mainbranch-service-connections.yaml
+  - group: DevOps-aks
+  - ${{ if eq(parameters.targetPlatformEnvironment, 'pro') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_PRO)
+  - ${{ else }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_DEV)
+  jobs:
+  - template: templates/jobs-sre-layer-drift-and-stateops.yml
+    parameters:
+      layerKey: 'app_users'
+      displayLabel: 'App-Users'
+      workingDirectory: '$(System.DefaultWorkingDirectory)/App-Users/terraform-manifests'
+      tfstateKey: 'appcore-users-$(GIT_BRANCH)branch-${{ parameters.targetPlatformEnvironment }}.tfstate'
+      serviceConnectionName: $(STAGE_SERVICE_CONNECTION)
+      serviceConnectionTfstate: $(SERVICE_CONNECTION_NAME_TFSTATE)
+      targetEnvironment: '${{ parameters.targetPlatformEnvironment }}'
+      operationMode: '${{ parameters.operationMode }}'
+      targetLayer: '${{ parameters.targetLayer }}'
+      planCommandOptions: '-var gitbranch=$(GIT_BRANCH) -var environment=${{ parameters.targetPlatformEnvironment }}'
+      resourceAddress: '${{ parameters.resourceAddress }}'
+      azureResourceId: '${{ parameters.azureResourceId }}'
+      lockId: '${{ parameters.lockId }}'
+
+- stage: SRE_AKS
+  displayName: 'SRE: AKS Compute'
+  dependsOn: []
+  condition: or(eq('${{ parameters.targetLayer }}', 'all'), eq('${{ parameters.targetLayer }}', 'aks'))
+  variables:
+  - template: ../AKS/configuration/shared-azure-devops-pipeline-vars.yml
+  - template: ../AKS/configuration/developbranch-service-connections.yml
+  - ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
+    - template: ../AKS/configuration/mainbranch-service-connections.yml
+  - group: DevOps-aks
+  - ${{ if eq(parameters.targetPlatformEnvironment, 'pro') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_PRO)
+  - ${{ else }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_ENG)
+  jobs:
+  - template: templates/jobs-sre-layer-drift-and-stateops.yml
+    parameters:
+      layerKey: 'aks'
+      displayLabel: 'AKS Compute'
+      workingDirectory: '$(System.DefaultWorkingDirectory)/AKS/terraform-manifests'
+      tfstateKey: 'aks-$(GIT_BRANCH)branch-${{ parameters.targetPlatformEnvironment }}.tfstate'
+      serviceConnectionName: $(STAGE_SERVICE_CONNECTION)
+      serviceConnectionTfstate: $(SERVICE_CONNECTION_NAME_TFSTATE)
+      targetEnvironment: '${{ parameters.targetPlatformEnvironment }}'
+      operationMode: '${{ parameters.operationMode }}'
+      targetLayer: '${{ parameters.targetLayer }}'
+      planCommandOptions: '-var environment=${{ parameters.targetPlatformEnvironment }} -var gitbranch=$(GIT_BRANCH) -var-file="${{ parameters.targetPlatformEnvironment }}-$(GIT_BRANCH)branch.tfvars"'
+      downloadSshKey: true
+      resourceAddress: '${{ parameters.resourceAddress }}'
+      azureResourceId: '${{ parameters.azureResourceId }}'
+      lockId: '${{ parameters.lockId }}'
+
+- stage: SRE_Day2Ops
+  displayName: 'SRE: Day2-ops'
+  dependsOn: []
+  condition: or(eq('${{ parameters.targetLayer }}', 'all'), eq('${{ parameters.targetLayer }}', 'day2_ops'))
+  variables:
+  - template: ../Day2-ops/configuration/shared-azure-devops-pipeline-vars.yml
+  - template: ../Day2-ops/configuration/developbranch-service-connections.yml
+  - ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
+    - template: ../Day2-ops/configuration/mainbranch-service-connections.yml
+  - group: DevOps-aks
+  - ${{ if eq(parameters.targetPlatformEnvironment, 'pro') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_PRO)
+  - ${{ else }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_ENG)
+  jobs:
+  - template: templates/jobs-sre-layer-drift-and-stateops.yml
+    parameters:
+      layerKey: 'day2_ops'
+      displayLabel: 'Day2-ops'
+      workingDirectory: '$(System.DefaultWorkingDirectory)/Day2-ops/terraform-manifests'
+      tfstateKey: 'day2ops-$(GIT_BRANCH)branch-${{ parameters.targetPlatformEnvironment }}.tfstate'
+      serviceConnectionName: $(STAGE_SERVICE_CONNECTION)
+      serviceConnectionTfstate: $(SERVICE_CONNECTION_NAME_TFSTATE)
+      targetEnvironment: '${{ parameters.targetPlatformEnvironment }}'
+      operationMode: '${{ parameters.operationMode }}'
+      targetLayer: '${{ parameters.targetLayer }}'
+      planCommandOptions: '-var environment=${{ parameters.targetPlatformEnvironment }} -var gitbranch=$(GIT_BRANCH) -var-file="${{ parameters.targetPlatformEnvironment }}-$(GIT_BRANCH)branch.tfvars"'
+      downloadSshKey: true
+      resourceAddress: '${{ parameters.resourceAddress }}'
+      azureResourceId: '${{ parameters.azureResourceId }}'
+      lockId: '${{ parameters.lockId }}'
+      envVars:
+        ${{ if and(eq(variables['Build.SourceBranchName'], 'main'), eq(parameters.targetPlatformEnvironment, 'pro')) }}:
+          TF_VAR_secret_aks_kube_config_host_europe: '$(aks-pro-kube-config-host)'
+          TF_VAR_secret_aks_kube_config_cluster_ca_certificate_europe: '$(aks-pro-kube-config-cluster-ca-certificate)'
+          TF_VAR_secret_aks_kube_config_host_unitedstates: '$(aks-pro-kube-config-host-usa)'
+          TF_VAR_secret_aks_kube_config_cluster_ca_certificate_unitedstates: '$(aks-pro-kube-config-cluster-ca-certificate-usa)'
+          TF_VAR_secret_azure_devops_sp: '$(sp-day2ops-Enterprise-pro)'
+        ${{ elseif eq(variables['Build.SourceBranchName'], 'main') }}:
+          TF_VAR_secret_aks_kube_config_host_europe: '$(aks-eng-kube-config-host)'
+          TF_VAR_secret_aks_kube_config_cluster_ca_certificate_europe: '$(aks-eng-kube-config-cluster-ca-certificate)'
+          TF_VAR_secret_aks_kube_config_host_unitedstates: '$(aks-eng-usa-kube-config-host)'
+          TF_VAR_secret_aks_kube_config_cluster_ca_certificate_unitedstates: '$(aks-eng-kube-config-cluster-ca-certificate-usa)'
+          TF_VAR_secret_azure_devops_sp: '$(sp-day2ops-Enterprise-dev)'
+        ${{ else }}:
+          TF_VAR_secret_aks_kube_config_host_europe: '$(aks-deng-kube-config-host)'
+          TF_VAR_secret_aks_kube_config_cluster_ca_certificate_europe: '$(aks-deng-kube-config-cluster-ca-certificate)'
+          TF_VAR_secret_aks_kube_config_host_unitedstates: '$(aks-deng-usa-kube-config-host)'
+          TF_VAR_secret_aks_kube_config_cluster_ca_certificate_unitedstates: '$(aks-deng-kube-config-cluster-ca-certificate-usa)'
+          TF_VAR_secret_azure_devops_sp: '$(sp-day2ops-Enterprise-devops)'
+
+- stage: SRE_AppCatalog
+  displayName: 'SRE: App-Catalog'
+  dependsOn: []
+  condition: or(eq('${{ parameters.targetLayer }}', 'all'), eq('${{ parameters.targetLayer }}', 'app_catalog'))
+  variables:
+  - template: ../App-Catalog/configuration/shared-azure-devops-pipeline-vars.yml
+  - template: ../App-Catalog/configuration/developbranch-service-connections.yml
+  - ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
+    - template: ../App-Catalog/configuration/mainbranch-service-connections.yml
+  - group: DevOps-App-Catalog
+  - group: Wildcard-Certificates
+  - group: DevOps-aks
+  - ${{ if eq(parameters.targetAppEnvironment, 'pro') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_PRO)
+  - ${{ elseif eq(parameters.targetAppEnvironment, 'pre') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_PRE)
+  - ${{ elseif eq(parameters.targetAppEnvironment, 'uat') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_UAT)
+  - ${{ elseif eq(parameters.targetAppEnvironment, 'qa') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_QA)
+  - ${{ else }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_DEV)
+  jobs:
+  - template: templates/jobs-sre-layer-drift-and-stateops.yml
+    parameters:
+      layerKey: 'app_catalog'
+      displayLabel: 'App-Catalog'
+      workingDirectory: '$(System.DefaultWorkingDirectory)/App-Catalog/terraform-manifests'
+      tfstateKey: 'appanalysis-$(GIT_BRANCH)branch-${{ parameters.targetAppEnvironment }}.tfstate'
+      serviceConnectionName: $(STAGE_SERVICE_CONNECTION)
+      serviceConnectionTfstate: $(SERVICE_CONNECTION_NAME_TFSTATE)
+      targetEnvironment: '${{ parameters.targetAppEnvironment }}'
+      operationMode: '${{ parameters.operationMode }}'
+      targetLayer: '${{ parameters.targetLayer }}'
+      planCommandOptions: '-var environment=${{ parameters.targetAppEnvironment }} -var gitbranch=$(GIT_BRANCH) -var-file="${{ parameters.targetAppEnvironment }}-$(GIT_BRANCH)branch.tfvars"'
+      resourceAddress: '${{ parameters.resourceAddress }}'
+      azureResourceId: '${{ parameters.azureResourceId }}'
+      lockId: '${{ parameters.lockId }}'
+      envVars:
+        TF_VAR_secret_docker_registry_server_password: '$(docker-registry-password-appanalysispro)'
+        TF_VAR_secret_app_analysis_config_key: '$(app-analysis-config-key-myclient-dev)'
+        TF_VAR_secret_mongodb_atlas_public_key: '$(mongodb-atlas-Enterprisedevtest-public-key)'
+        TF_VAR_secret_mongodb_atlas_private_key: '$(mongodb-atlas-Enterprisedevtest-private-key)'
+        TF_VAR_secret_mongodb_atlas_dbadmin_password: '$(mongodb-atlas-Enterprisedevtest-dbuser-password)'
+        TF_VAR_secret_mongodb_atlas_dbuser_password: '$(mongodb-atlas-Enterprisedevtest-dbuser-password)'
+        TF_VAR_secret_aks_kube_config_host_europe: '$(aks-eng-kube-config-host)'
+        TF_VAR_secret_aks_kube_config_client_certificate_europe: '$(aks-eng-kube-config-client-certificate)'
+        TF_VAR_secret_aks_kube_config_client_key_europe: '$(aks-eng-kube-config-client-key)'
+        TF_VAR_secret_aks_kube_config_cluster_ca_certificate_europe: '$(aks-eng-kube-config-cluster-ca-certificate)'
+        TF_VAR_secret_aks_kube_config_host_unitedstates: '$(aks-eng-usa-kube-config-host)'
+        TF_VAR_secret_aks_kube_config_client_certificate_unitedstates: '$(aks-eng-kube-config-client-certificate-usa)'
+        TF_VAR_secret_aks_kube_config_client_key_unitedstates: '$(aks-eng-kube-config-client-key-usa)'
+        TF_VAR_secret_aks_kube_config_cluster_ca_certificate_unitedstates: '$(aks-eng-kube-config-cluster-ca-certificate-usa)'
+        ${{ if and(eq(variables['Build.SourceBranchName'], 'main'), eq(parameters.targetAppEnvironment, 'pro')) }}:
+          TF_VAR_secret_appGatewayListenerSecure: '$(cert-wildcard-apps-enterprise-com)'
+        ${{ elseif eq(variables['Build.SourceBranchName'], 'main') }}:
+          TF_VAR_secret_appGatewayListenerSecure: '$(cert-wildcard-eng-enterprise-com)'
+        ${{ else }}:
+          TF_VAR_secret_appGatewayListenerSecure: '$(cert-wildcard-deng-enterprise-com)'
+
+- stage: SRE_AppCore
+  displayName: 'SRE: App-Core'
+  dependsOn: []
+  condition: or(eq('${{ parameters.targetLayer }}', 'all'), eq('${{ parameters.targetLayer }}', 'app_core'))
+  variables:
+  - template: ../App-Core/configuration/shared-azure-devops-pipeline-vars.yml
+  - template: ../App-Core/configuration/developbranch-service-connections.yml
+  - ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
+    - template: ../App-Core/configuration/mainbranch-service-connections.yml
+  - group: DevOps-appcore
+  - group: Wildcard-Certificates
+  - group: DevOps-aks
+  - ${{ if eq(parameters.targetAppEnvironment, 'pro') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_PRO)
+  - ${{ elseif eq(parameters.targetAppEnvironment, 'pre') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_PRE)
+  - ${{ elseif eq(parameters.targetAppEnvironment, 'uat') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_UAT)
+  - ${{ elseif eq(parameters.targetAppEnvironment, 'qa') }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_QA)
+  - ${{ else }}:
+    - name: STAGE_SERVICE_CONNECTION
+      value: $(SERVICE_CONNECTION_NAME_DEV)
+  jobs:
+  - template: templates/jobs-sre-layer-drift-and-stateops.yml
+    parameters:
+      layerKey: 'app_core'
+      displayLabel: 'App-Core'
+      workingDirectory: '$(System.DefaultWorkingDirectory)/App-Core/terraform-manifests'
+      tfstateKey: 'appcore-$(GIT_BRANCH)branch-${{ parameters.targetAppEnvironment }}.tfstate'
+      serviceConnectionName: $(STAGE_SERVICE_CONNECTION)
+      serviceConnectionTfstate: $(SERVICE_CONNECTION_NAME_TFSTATE)
+      targetEnvironment: '${{ parameters.targetAppEnvironment }}'
+      operationMode: '${{ parameters.operationMode }}'
+      targetLayer: '${{ parameters.targetLayer }}'
+      planCommandOptions: '-var environment=${{ parameters.targetAppEnvironment }} -var gitbranch=$(GIT_BRANCH) -var-file="${{ parameters.targetAppEnvironment }}-$(GIT_BRANCH)branch.tfvars"'
+      resourceAddress: '${{ parameters.resourceAddress }}'
+      azureResourceId: '${{ parameters.azureResourceId }}'
+      lockId: '${{ parameters.lockId }}'
+      envVars:
+        TF_VAR_secret_applink_azure_devops_endpoint_pat: '$(appcore-backend-applink-download-key)'
+        TF_VAR_secret_applink_cloud_email_apikey: '$(applink-cloud-email-apikey)'
+        ${{ if and(eq(variables['Build.SourceBranchName'], 'main'), eq(parameters.targetAppEnvironment, 'pro')) }}:
+          TF_VAR_secret_docker_registry_server_password: '$(docker-registry-password-appcorepro)'
+          TF_VAR_secret_mongodb_atlas_public_key: '$(mongodb-atlas-Enterprise-public-key)'
+          TF_VAR_secret_mongodb_atlas_private_key: '$(mongodb-atlas-Enterprise-private-key)'
+          TF_VAR_secret_mongodb_atlas_dbadmin_password: '$(mongodb-atlas-Enterprise-dbadmin-password)'
+          TF_VAR_secret_mongodb_atlas_dbuser_password: '$(mongodb-atlas-Enterprise-dbuser-password)'
+          TF_VAR_secret_aks_kube_config_host_europe: '$(aks-pro-kube-config-host)'
+          TF_VAR_secret_aks_kube_config_cluster_ca_certificate_europe: '$(aks-pro-kube-config-cluster-ca-certificate)'
+          TF_VAR_secret_aks_kube_config_host_unitedstates: '$(aks-pro-kube-config-host-usa)'
+          TF_VAR_secret_aks_kube_config_cluster_ca_certificate_unitedstates: '$(aks-pro-kube-config-cluster-ca-certificate-usa)'
+          TF_VAR_secret_azure_devops_sp: '$(sp-appcore-Enterprise-pro)'
+          TF_VAR_secret_appGatewayListenerSecure: '$(cert-wildcard-apps-enterprise-com)'
+        ${{ elseif eq(variables['Build.SourceBranchName'], 'main') }}:
+          TF_VAR_secret_docker_registry_server_password: '$(docker-registry-password-appcoredev)'
+          TF_VAR_secret_mongodb_atlas_public_key: '$(mongodb-atlas-Enterprisedevtest-public-key)'
+          TF_VAR_secret_mongodb_atlas_private_key: '$(mongodb-atlas-Enterprisedevtest-private-key)'
+          TF_VAR_secret_mongodb_atlas_dbadmin_password: '$(mongodb-atlas-Enterprisedevtest-dbadmin-password)'
+          TF_VAR_secret_mongodb_atlas_dbuser_password: '$(mongodb-atlas-Enterprisedevtest-dbuser-password)'
+          TF_VAR_secret_aks_kube_config_host_europe: '$(aks-eng-kube-config-host)'
+          TF_VAR_secret_aks_kube_config_cluster_ca_certificate_europe: '$(aks-eng-kube-config-cluster-ca-certificate)'
+          TF_VAR_secret_aks_kube_config_host_unitedstates: '$(aks-eng-kube-config-host)'
+          TF_VAR_secret_aks_kube_config_cluster_ca_certificate_unitedstates: '$(aks-eng-kube-config-cluster-ca-certificate-usa)'
+          TF_VAR_secret_azure_devops_sp: '$(sp-appcore-Enterprise-dev)'
+          TF_VAR_secret_appGatewayListenerSecure: '$(cert-wildcard-eng-enterprise-com)'
+        ${{ else }}:
+          TF_VAR_secret_docker_registry_server_password: '$(docker-registry-password-appcoredev)'
+          TF_VAR_secret_mongodb_atlas_public_key: '$(mongodb-atlas-Enterprisedevtest-public-key)'
+          TF_VAR_secret_mongodb_atlas_private_key: '$(mongodb-atlas-Enterprisedevtest-private-key)'
+          TF_VAR_secret_mongodb_atlas_dbadmin_password: '$(mongodb-atlas-Enterprisedevtest-dbadmin-password)'
+          TF_VAR_secret_mongodb_atlas_dbuser_password: '$(mongodb-atlas-Enterprisedevtest-dbuser-password)'
+          TF_VAR_secret_aks_kube_config_host_europe: '$(aks-deng-kube-config-host)'
+          TF_VAR_secret_aks_kube_config_cluster_ca_certificate_europe: '$(aks-deng-kube-config-cluster-ca-certificate)'
+          TF_VAR_secret_aks_kube_config_host_unitedstates: '$(aks-deng-kube-config-host)'
+          TF_VAR_secret_aks_kube_config_cluster_ca_certificate_unitedstates: '$(aks-deng-kube-config-cluster-ca-certificate-usa)'
+          TF_VAR_secret_azure_devops_sp: '$(sp-appcore-Enterprise-devops)'
+          TF_VAR_secret_appGatewayListenerSecure: '$(cert-wildcard-deng-enterprise-com)'
