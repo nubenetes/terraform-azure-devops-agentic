@@ -1,11 +1,15 @@
 locals {
   tags = {
-    Project     = "GitOps Azure DevOps Terraform"
-    Product     = "${var.Enterprise_product}"
-    Environment = "${local.environment}"
-    Department  = "R&D"
-    Team        = "System Architecture and Cloud Operations"
-    CostCentre  = "C1234" # Example
+    Project             = "GitOps Azure DevOps Terraform"
+    Product             = "${var.Enterprise_product}"
+    Environment         = "${local.environment}"
+    Department          = "R&D"
+    Team                = "System Architecture and Cloud Operations"
+    CostCentre          = "C1234" # Example
+    WorkloadName        = "AKS-Compute-and-AI-Hub"
+    BusinessCriticality = var.environment == "pro" ? "MissionCritical" : "DevTest"
+    DataClassification  = "Confidential"
+    OpsCommitment       = "PlatformSRE"
   }
   gitbranch                     = (var.gitbranch != "main") ? "d" : "" # d = develop branch , "" = main branch
   environment                   = "${local.gitbranch}${var.location_code}${var.environment}"

@@ -713,6 +713,60 @@ variable "enable_app_service_zone_balancing" {
   default     = false
 }
 
+variable "enable_diagnostic_settings" {
+  description = "Route per-tenant Key Vault, Web App, and App Gateway diagnostics to tenant Log Analytics"
+  type        = bool
+  default     = true
+}
+
+variable "enable_amba_alerts" {
+  description = "Provision per-tenant Azure Monitor Baseline Alerts (AMBA)"
+  type        = bool
+  default     = true
+}
+
+variable "enable_finops_budgets" {
+  description = "Provision per-tenant FinOps Resource Group consumption budgets"
+  type        = bool
+  default     = true
+}
+
+variable "monthly_budget_amount" {
+  description = "Monthly per-tenant Resource Group FinOps budget threshold in billing currency"
+  type        = number
+  default     = 1500
+}
+
+variable "enable_service_plan_autoscale" {
+  description = "Enable per-tenant Azure Monitor autoscale for App-Catalog Service Plans"
+  type        = bool
+  default     = true
+}
+
+variable "service_plan_max_workers" {
+  description = "Maximum App Service Plan worker instances under autoscale"
+  type        = number
+  default     = 10
+}
+
+variable "agw_min_capacity" {
+  description = "Minimum Application Gateway v2 instances (-1 auto-selects 2 in pro and 0 in eng)"
+  type        = number
+  default     = -1
+}
+
+variable "agw_max_capacity" {
+  description = "Maximum Application Gateway v2 instances under autoscale"
+  type        = number
+  default     = 10
+}
+
+variable "enable_resource_locks" {
+  description = "Enable CanNotDelete locks on Production Tenant Key Vaults and Storage Accounts"
+  type        = bool
+  default     = false
+}
+
 
 ########################################
 # AAD DEVELOPERS GROUP principal_id

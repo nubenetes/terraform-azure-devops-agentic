@@ -82,3 +82,26 @@ resource "azurerm_firewall" "hub_firewall" {
     public_ip_address_id = azurerm_public_ip.hub_firewall[0].id
   }
 }
+
+resource "azurerm_monitor_diagnostic_setting" "hub_firewall_diag" {
+  count                      = var.enable_azure_firewall && var.enable_diagnostic_settings ? 1 : 0
+  name                       = "diag-afw-hub-${local.instance_environment}"
+  target_resource_id         = azurerm_firewall.hub_firewall[0].id
+  log_analytics_workspace_id = var.log_analytics_workspace_id
+
+  enabled_log {
+    category_group = "allLogs"
+  }
+
+  enabled_metric {
+    category = "AllMetrics"
+  }
+}
+
+resource "azurerm_management_lock" "hub_vnet_lock" {
+  count      = var.environment == "pro" && var.enable_resource_locks ? 1 : 0
+  name       = "lock-hub-vnet-${local.instance_environment}"
+  scope      = azurerm_virtual_network.hub_vnet.id
+  lock_level = "CanNotDelete"
+  notes      = "WAF Reliability Pillar: Protect Regional Hub VNet from accidental deletion"
+}

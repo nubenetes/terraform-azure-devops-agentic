@@ -34,19 +34,25 @@ resource "azurerm_management_group" "platform_connectivity" {
 
 resource "azurerm_management_group" "landing_zones" {
   name                       = local.mg_names.landing_zones
-  display_name               = "Landing Zones"
+  display_name               = "Workload Landing Zones"
   parent_management_group_id = azurerm_management_group.enterprise_root.id
 }
 
 resource "azurerm_management_group" "lz_corp" {
   name                       = local.mg_names.lz_corp
-  display_name               = "Landing Zones - Corp (Private Hub-Spoke)"
+  display_name               = "Workload Landing Zones - Corp (Private Hub-Spoke)"
   parent_management_group_id = azurerm_management_group.landing_zones.id
 }
 
 resource "azurerm_management_group" "lz_online" {
   name                       = local.mg_names.lz_online
-  display_name               = "Landing Zones - Online (Edge WAF v2)"
+  display_name               = "Workload Landing Zones - Online (Edge WAF v2)"
+  parent_management_group_id = azurerm_management_group.landing_zones.id
+}
+
+resource "azurerm_management_group" "lz_ai" {
+  name                       = local.mg_names.lz_ai
+  display_name               = "Workload Landing Zones - AI and Data"
   parent_management_group_id = azurerm_management_group.landing_zones.id
 }
 
@@ -94,4 +100,10 @@ resource "azurerm_management_group_subscription_association" "landing_zone_pro" 
   count               = var.enable_subscription_associations ? 1 : 0
   management_group_id = azurerm_management_group.lz_corp.id
   subscription_id     = "/subscriptions/${var.azure_subscription_landing_zone_pro}"
+}
+
+resource "azurerm_management_group_subscription_association" "landing_zone_ai" {
+  count               = var.enable_subscription_associations ? 1 : 0
+  management_group_id = azurerm_management_group.lz_ai.id
+  subscription_id     = "/subscriptions/${var.azure_subscription_landing_zone_ai}"
 }

@@ -84,4 +84,9 @@ run "verify_hub_firewall_and_defender_pro" {
     condition     = var.firewall_sku_tier == "Premium" && var.enable_azure_firewall == true
     error_message = "Production Corp Hub Firewall opt-in should support Premium IDPS SKU."
   }
+
+  assert {
+    condition     = var.enable_finops_budgets == true && var.enable_amba_alerts == true && var.enable_diagnostic_settings == true
+    error_message = "Shared-Infra must enable FinOps budgets, AMBA platform alerts, and diagnostic settings by default."
+  }
 }

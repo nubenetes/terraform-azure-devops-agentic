@@ -985,3 +985,57 @@ variable "backup_policy_retention_monthly" {
 #   type        = number
 #   default     = 1
 # }
+
+variable "enable_diagnostic_settings" {
+  description = "Route App-Core App Gateway, Key Vaults, and Web API diagnostics to Log Analytics"
+  type        = bool
+  default     = true
+}
+
+variable "enable_amba_alerts" {
+  description = "Provision Azure Monitor Baseline Alerts (AMBA) for App Gateway, API 5xx, and CPU"
+  type        = bool
+  default     = true
+}
+
+variable "enable_finops_budgets" {
+  description = "Provision FinOps consumption budget alerts on the App-Core Resource Group"
+  type        = bool
+  default     = true
+}
+
+variable "monthly_budget_amount" {
+  description = "Monthly App-Core Resource Group FinOps budget threshold in billing currency"
+  type        = number
+  default     = 3000
+}
+
+variable "enable_service_plan_autoscale" {
+  description = "Enable Azure Monitor autoscale for App-Core Service Plan capacity resilience"
+  type        = bool
+  default     = true
+}
+
+variable "service_plan_max_workers" {
+  description = "Maximum App Service Plan worker instances under autoscale"
+  type        = number
+  default     = 10
+}
+
+variable "agw_min_capacity" {
+  description = "Minimum Application Gateway v2 instances (-1 auto-selects 2 in pro and 0 in eng)"
+  type        = number
+  default     = -1
+}
+
+variable "agw_max_capacity" {
+  description = "Maximum Application Gateway v2 instances under autoscale"
+  type        = number
+  default     = 10
+}
+
+variable "enable_resource_locks" {
+  description = "Enable CanNotDelete locks on Production Key Vaults and Storage Accounts"
+  type        = bool
+  default     = false
+}

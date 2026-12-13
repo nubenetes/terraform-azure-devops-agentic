@@ -154,6 +154,15 @@ module "europe" {
   storage_shared_access_key_enabled     = var.storage_shared_access_key_enabled
   storage_public_network_access_enabled = var.storage_public_network_access_enabled
   enable_app_service_zone_balancing     = var.enable_app_service_zone_balancing
+  enable_diagnostic_settings            = var.enable_diagnostic_settings
+  enable_amba_alerts                    = var.enable_amba_alerts
+  enable_finops_budgets                 = var.enable_finops_budgets
+  monthly_budget_amount                 = var.monthly_budget_amount
+  enable_service_plan_autoscale         = var.enable_service_plan_autoscale
+  service_plan_max_workers              = var.service_plan_max_workers
+  agw_min_capacity                      = var.agw_min_capacity
+  agw_max_capacity                      = var.agw_max_capacity
+  enable_resource_locks                 = var.enable_resource_locks
 }
 
 module "us" {
@@ -273,6 +282,15 @@ module "us" {
   storage_shared_access_key_enabled     = var.storage_shared_access_key_enabled
   storage_public_network_access_enabled = var.storage_public_network_access_enabled
   enable_app_service_zone_balancing     = var.enable_app_service_zone_balancing
+  enable_diagnostic_settings            = var.enable_diagnostic_settings
+  enable_amba_alerts                    = var.enable_amba_alerts
+  enable_finops_budgets                 = var.enable_finops_budgets
+  monthly_budget_amount                 = var.monthly_budget_amount
+  enable_service_plan_autoscale         = var.enable_service_plan_autoscale
+  service_plan_max_workers              = var.service_plan_max_workers
+  agw_min_capacity                      = var.agw_min_capacity
+  agw_max_capacity                      = var.agw_max_capacity
+  enable_resource_locks                 = var.enable_resource_locks
 }
 
 check "appcore_regional_deployment_health" {

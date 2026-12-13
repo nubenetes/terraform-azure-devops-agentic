@@ -56,6 +56,13 @@ override_resource {
   }
 }
 
+override_resource {
+  target = module.caf_enterprise_scale.azurerm_management_group.lz_ai
+  values = {
+    id = "/providers/Microsoft.Management/managementGroups/mg-caf-lz-ai"
+  }
+}
+
 run "verify_caf_management_group_hierarchy_eng_develop" {
   command = apply
 
@@ -78,13 +85,13 @@ run "verify_caf_management_group_hierarchy_eng_develop" {
   }
 
   assert {
-    condition     = contains(keys(module.caf_enterprise_scale.management_group_names), "lz_corp") && contains(keys(module.caf_enterprise_scale.management_group_names), "lz_online")
-    error_message = "CAF hierarchy must separate lz_corp and lz_online landing zones."
+    condition     = contains(keys(module.caf_enterprise_scale.management_group_names), "lz_corp") && contains(keys(module.caf_enterprise_scale.management_group_names), "lz_online") && contains(keys(module.caf_enterprise_scale.management_group_names), "lz_ai")
+    error_message = "CAF Dec 2026 hierarchy must separate lz_corp, lz_online, and lz_ai workload landing zones."
   }
 
   assert {
-    condition     = length(module.caf_enterprise_scale.assigned_policy_ids) == 5
-    error_message = "CAF baseline must assign all 5 Management Group Policy guardrails when enabled."
+    condition     = length(module.caf_enterprise_scale.assigned_policy_ids) == 9
+    error_message = "CAF Dec 2026 baseline must assign all 9 Management Group Policy guardrails when enabled."
   }
 }
 
@@ -105,7 +112,7 @@ run "verify_caf_management_group_hierarchy_pro_main" {
   }
 
   assert {
-    condition     = module.caf_enterprise_scale.management_group_names["landing_zones"] == "mg-caf-pro-landingzones"
-    error_message = "Main PRO CAF Landing Zones management group must follow mg-caf-pro-landingzones convention."
+    condition     = module.caf_enterprise_scale.management_group_names["landing_zones"] == "mg-caf-pro-landingzones" && module.caf_enterprise_scale.management_group_names["lz_ai"] == "mg-caf-pro-lz-ai"
+    error_message = "Main PRO CAF Workload Landing Zones must follow mg-caf-pro-landingzones and mg-caf-pro-lz-ai conventions."
   }
 }

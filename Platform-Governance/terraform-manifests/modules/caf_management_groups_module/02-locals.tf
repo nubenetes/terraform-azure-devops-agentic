@@ -10,6 +10,7 @@ locals {
     landing_zones         = "mg-${local.prefix}-landingzones"
     lz_corp               = "mg-${local.prefix}-lz-corp"
     lz_online             = "mg-${local.prefix}-lz-online"
+    lz_ai                 = "mg-${local.prefix}-lz-ai"
     sandbox               = "mg-${local.prefix}-sandbox"
     decommissioned        = "mg-${local.prefix}-decom"
   }

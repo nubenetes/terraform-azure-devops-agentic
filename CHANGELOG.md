@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.4.0-agentic] - 2026-12-13
+
+**Reviewed & Hardened by**: **Google Antigravity** using **Gemini 4 Carbon** and **Gemini 4 Hydrogen** (Full 5-Pillar Microsoft Azure Well-Architected Framework Dec 2026 & CAF Dec 2026 Compliance, **zero AVM modules**).
+
+### Added
+- **CAF December 2026 Workload & AI Landing Zone Modernization (`Platform-Governance/`)**:
+  - Updated Management Group hierarchy (`11` total MGs) to Microsoft Learn December 2026 **Workload Landing Zones** terminology, adding dedicated `Workload Landing Zones - AI and Data` (`mg-caf-*-lz-ai`, `azure_subscription_landing_zone_ai`) and expanding MG-scoped Policy-as-Code assignments from 5 to **9** (adding `caf-req-rg-cost-tag`, automated `Modify` FinOps `CostCentre` tag inheritance `caf-inh-cost-tag`, `caf-corp-no-pip` Public IP denial on Corp NICs, and `caf-corp-sa-nopub` Storage Public Access audit).
+- **Operational Excellence & AMBA Observability (`Shared-Infra`, `AKS`, `App-Core`, `App-Catalog`)**:
+  - Added `azurerm_monitor_diagnostic_setting` (`allLogs` & `AllMetrics`) routing telemetry to Log Analytics Workspaces across Hub Azure Firewall, AKS control plane, App-Core (App Gateway, Key Vaults, Backend API), and per-tenant App-Catalog (Key Vaults, Web Apps, App Gateways).
+  - Added Azure Monitor Baseline Alerts (`AMBA`): dedicated `azurerm_monitor_action_group` (`use_common_alert_schema = true`) and `azurerm_monitor_metric_alert` rules covering AKS CPU/memory (`>85%`), App Gateway `UnhealthyHostCount` (`>0`), Backend HTTP 5xx (`>5`), and Service Plan CPU (`>85%`).
+- **Cost Optimization & FinOps Governance (`Shared-Infra`, `AKS`, `App-Core`, `App-Catalog`)**:
+  - Added `azurerm_consumption_budget_subscription` in `Shared-Infra` and `azurerm_consumption_budget_resource_group` across `AKS`, `App-Core`, and per-tenant `App-Catalog` with multi-threshold alerts (`80%` Actual, `100%` Actual, `110%` Forecasted).
+  - Enriched FinOps/WAF `local.tags` across all modules with `WorkloadName`, `BusinessCriticality`, `DataClassification`, and `OpsCommitment`.
+- **Performance Efficiency & Reliability Pillars (`App-Core`, `App-Catalog`, `Shared-Infra`, `AKS`)**:
+  - Added `azurerm_monitor_autoscale_setting` on App-Core and per-tenant App-Catalog Service Plans (`>75%` CPU scale-out, `<30%` CPU scale-in) and auto-tiered `effective_agw_min_capacity` (`2` instances in `pro` for zero-cold-start Edge resilience; `0` in `eng`).
+  - Added Microsoft Defender for Resource Manager (`Arm` / `PerApiCall` in `Shared-Infra`) and opt-in `CanNotDelete` `azurerm_management_lock` resources on Production Hub VNets, AKS Log Analytics Workspaces, Key Vaults, and Storage Accounts (`enable_resource_locks = false` by default for CI teardown safety).
+- **Documentation & Tests**:
+  - Updated `docs/151-CAF_2026_AND_WAF_COMPLIANCE_ARCHITECTURE.md` with full 5-pillar Azure Well-Architected Framework + L7 WAF disambiguation, December 2026 CAF AI Landing Zone diagram, and verified AMBA/FinOps official references.
+  - Extended all 5 `tests/caf_waf_compliance.tftest.hcl` suites to assert the 11-MG / 9-policy CAF hierarchy, FinOps budgets, AMBA alerts, diagnostics, and Service Plan autoscaling.
+
 ## [2.3.0-agentic] - 2026-12-13
 
 **Reviewed & Hardened by**: **Google Antigravity** using **Gemini 4 Carbon** and **Gemini 4 Hydrogen** (CAF-2026 & Azure WAF 2026 Compliance Architecture, **zero AVM modules**).

@@ -80,8 +80,8 @@ resource "azurerm_application_gateway" "App-Catalog_agw" {
     policy_name = "AppGwSslPolicy20220101S"
   }
   autoscale_configuration {
-    max_capacity = 10
-    min_capacity = 0
+    max_capacity = var.agw_max_capacity
+    min_capacity = local.effective_agw_min_capacity
   }
   gateway_ip_configuration {
     name      = var.gateway_ip_configuration_name
