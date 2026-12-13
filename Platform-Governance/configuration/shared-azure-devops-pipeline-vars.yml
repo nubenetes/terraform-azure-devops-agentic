@@ -1,7 +1,7 @@
 # Platform-Governance/configuration/shared-azure-devops-pipeline-vars.yml
 
 variables:
-  TERRAFORM_VERSION: '1.10.5'
+  TERRAFORM_VERSION: '1.15.6'
   ARM_USE_OIDC: 'true'
   INFRA_NAME: 'platform-governance'
   RESOURCE_GROUP_NAME_TERRAFORM_STATE: 'rg-azuredevops-pro'

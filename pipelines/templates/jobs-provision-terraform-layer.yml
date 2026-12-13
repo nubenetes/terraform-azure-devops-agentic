@@ -1,6 +1,7 @@
 # Reusable Azure DevOps Multi-Job Provisioning Template for Any CAF-2026 Layer
 # Implements Shift-Left Validate + Security Gates -> Init & Plan -> ManualValidation@0 -> Init & Apply
-# Uses strictly valid Azure DevOps expression syntax, OIDC, and TF_VAR_ environment variables.
+# Uses strictly valid Azure DevOps expression syntax, OIDC, masked TF_VAR_ secrets,
+# cross-stage Hub output propagation, and optional post-apply Entra ID CSA provisioning.
 
 parameters:
 - name: layerKey
@@ -23,6 +24,15 @@ parameters:
   type: boolean
   default: true
 - name: checkoutAppUsersYaml
+  type: boolean
+  default: false
+- name: downloadSshKey
+  type: boolean
+  default: false
+- name: exportHubOutputs
+  type: boolean
+  default: false
+- name: runEntraCsaPostApply
   type: boolean
   default: false
 - name: envVars
@@ -70,6 +80,12 @@ jobs:
   dependsOn: Validate_${{ parameters.layerKey }}
   steps:
   - checkout: self
+  - ${{ if eq(parameters.downloadSshKey, true) }}:
+    - task: DownloadSecureFile@1
+      displayName: 'Download SSH Public Key'
+      name: sshkey
+      inputs:
+        secureFile: '$(AZURE_DEVOPS_LIBRARY_SECURE_FILE)'
   - task: TerraformInstaller@1
     displayName: 'Install Terraform'
     inputs:
@@ -94,6 +110,8 @@ jobs:
       environmentServiceNameAzureRM: ${{ parameters.serviceConnectionName }}
       commandOptions: '${{ parameters.planCommandOptions }} -out=$(Build.ArtifactStagingDirectory)/${{ parameters.layerKey }}.tfplan'
     env:
+      ${{ if eq(parameters.downloadSshKey, true) }}:
+        TF_VAR_ssh_public_key: $(sshkey.secureFilePath)
       ${{ each pair in parameters.envVars }}:
         ${{ pair.key }}: ${{ pair.value }}
   - task: PublishPipelineArtifact@1
@@ -124,6 +142,12 @@ jobs:
       deploy:
         steps:
         - checkout: self
+        - ${{ if eq(parameters.downloadSshKey, true) }}:
+          - task: DownloadSecureFile@1
+            displayName: 'Download SSH Public Key'
+            name: sshkey
+            inputs:
+              secureFile: '$(AZURE_DEVOPS_LIBRARY_SECURE_FILE)'
         - task: DownloadPipelineArtifact@2
           displayName: 'Download Speculative Plan'
           inputs:
@@ -153,5 +177,67 @@ jobs:
             commandOptions: '$(Pipeline.Workspace)/downloaded-plan-${{ parameters.layerKey }}/${{ parameters.layerKey }}.tfplan'
             environmentServiceNameAzureRM: ${{ parameters.serviceConnectionName }}
           env:
+            ${{ if eq(parameters.downloadSshKey, true) }}:
+              TF_VAR_ssh_public_key: $(sshkey.secureFilePath)
             ${{ each pair in parameters.envVars }}:
               ${{ pair.key }}: ${{ pair.value }}
+        - ${{ if eq(parameters.exportHubOutputs, true) }}:
+          - bash: |
+              set -euo pipefail
+              cd "${{ parameters.workingDirectory }}"
+              terraform output -json | python3 - << 'PY'
+              import json, sys
+              d = json.load(sys.stdin)
+              def val(k, default=""):
+                  return (d.get(k) or {}).get("value") if d.get(k) and d[k].get("value") is not None else default
+              print(f"##vso[task.setvariable variable=HUB_VNET_ID_EUROPE;isOutput=true]{val('hub_vnet_id_europe')}")
+              print(f"##vso[task.setvariable variable=HUB_VNET_ID_US;isOutput=true]{val('hub_vnet_id_us')}")
+              print(f"##vso[task.setvariable variable=HUB_FIREWALL_IP_EUROPE;isOutput=true]{val('hub_firewall_private_ip_europe')}")
+              print(f"##vso[task.setvariable variable=HUB_FIREWALL_IP_US;isOutput=true]{val('hub_firewall_private_ip_us')}")
+              print("##vso[task.setvariable variable=HUB_PRIVATE_DNS_ZONE_IDS_EUROPE;isOutput=true]" + json.dumps(val("hub_private_dns_zone_ids_europe", {}), separators=(",", ":")))
+              print("##vso[task.setvariable variable=HUB_PRIVATE_DNS_ZONE_IDS_US;isOutput=true]" + json.dumps(val("hub_private_dns_zone_ids_us", {}), separators=(",", ":")))
+              PY
+            name: exportHub
+            displayName: 'Export Hub VNet, Firewall IP & Private DNS Outputs'
+        - ${{ if eq(parameters.runEntraCsaPostApply, true) }}:
+          - bash: |
+              set -euo pipefail
+              cd "${{ parameters.workingDirectory }}"
+              terraform output -json | python3 - << 'PY'
+              import json, sys
+              d = json.load(sys.stdin)
+              for k in ["list_of_client_namesEurope", "list_of_test_usersEurope", "gitbranchEurope", "deploy_Europe"]:
+                  v = (d.get(k) or {}).get("value")
+                  s = "true" if v is True else ("false" if v is False else (json.dumps(v, separators=(",", ":")) if isinstance(v, (list, dict)) else ("" if v is None else str(v))))
+                  print(f"##vso[task.setvariable variable={k};isOutput=true]{s}")
+              PY
+            name: exportAppCore
+            displayName: 'Export App-Core Outputs for Entra CSA'
+
+- ${{ if eq(parameters.runEntraCsaPostApply, true) }}:
+  - job: AssignEntraCSA_${{ parameters.layerKey }}
+    displayName: 'Post-Apply: Assign Entra ID Custom Security Attributes (${{ parameters.displayLabel }})'
+    dependsOn: Apply_${{ parameters.layerKey }}
+    condition: and(succeeded(), eq(dependencies.Apply_${{ parameters.layerKey }}.outputs['Apply_${{ parameters.layerKey }}.exportAppCore.deploy_Europe'], 'true'))
+    pool:
+      vmImage: 'windows-2022'
+    variables:
+      list_of_client_namesEurope: $[ dependencies.Apply_${{ parameters.layerKey }}.outputs['Apply_${{ parameters.layerKey }}.exportAppCore.list_of_client_namesEurope'] ]
+      list_of_test_usersEurope: $[ dependencies.Apply_${{ parameters.layerKey }}.outputs['Apply_${{ parameters.layerKey }}.exportAppCore.list_of_test_usersEurope'] ]
+      gitbranchEurope: $[ dependencies.Apply_${{ parameters.layerKey }}.outputs['Apply_${{ parameters.layerKey }}.exportAppCore.gitbranchEurope'] ]
+    steps:
+    - checkout: self
+    - task: AzurePowerShell@5
+      displayName: 'Run 01-assign-customSecurityAttributes.ps1 (Europe)'
+      inputs:
+        azureSubscription: ${{ parameters.serviceConnectionName }}
+        scriptType: 'FilePath'
+        scriptPath: '$(System.DefaultWorkingDirectory)/App-Core/scripts/01-assign-customSecurityAttributes.ps1'
+        scriptArguments:
+          -upNameList '$(list_of_test_usersEurope)'
+          -centerNameList '$(list_of_client_namesEurope)'
+          -envName ${{ lower(parameters.targetEnvironment) }}
+          -locationCode ne
+          -gitBranch $(gitbranchEurope)
+        azurePowerShellVersion: 'latestVersion'
+        pwsh: true

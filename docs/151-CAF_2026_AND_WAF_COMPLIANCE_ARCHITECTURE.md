@@ -136,6 +136,18 @@ flowchart TB
 
 ### 4.2 Security Pillar: Zero Trust, Defender for ARM, and L7 Edge WAF v2
 
+```mermaid
+flowchart TB
+    Client(["Internet Client"]) -->|HTTPS TLS 1.2+| PIP["Public IP Multi-AZ<br/>(Zones 1, 2, 3)"]
+    PIP --> AGW["App Gateway WAF v2<br/>(NSG 65200-65535)"]
+    Policy["WAF Policy v2<br/>Prevention Mode"] -.->|Attached Policy| AGW
+    Policy --> DRS["Managed Rules:<br/>OWASP DRS 2.1"]
+    Policy --> Bot["Managed Rules:<br/>BotManager 1.0"]
+    Policy --> Custom["Custom Rule:<br/>Block TRACE TRACK"]
+    AGW -->|HTTP/2 Backend| App["Linux Web Apps<br/>(snet-webapps /27)"]
+    App -->|Private Link| PE["Private Endpoints<br/>KV 90d & Storage"]
+```
+
 *   **Decoupled L7 WAF Policy v2**: Legacy inline `waf_configuration` blocks in `App-Core` ([`21-app-gateway.tf`](../App-Core/terraform-manifests/modules/appcore_module/21-app-gateway.tf)) and `App-Catalog` ([`12-app-gateway.tf`](../App-Catalog/terraform-manifests/modules/appanalysis_module/12-app-gateway.tf)) are replaced with dedicated `azurerm_web_application_firewall_policy` resources enforcing `Prevention` mode, **`Microsoft_DefaultRuleSet` 2.1**, **`Microsoft_BotManagerRuleSet` 1.0**, request body inspection (128 KB limit), custom HTTP method blocking (`TRACE`/`TRACK`), and `AppGwSslPolicy20220101S` TLS 1.2+ hardening.
 *   **Identity and Control-Plane Defense**: AKS enforces `local_account_disabled = true`, Workload Identity (`oidc_issuer_enabled = true`), and Cilium eBPF `network_data_plane` + `network_policy`. Client Key Vaults retain Compound Identity while offering `enable_client_keyvault_rbac` for pure Azure RBAC.
 *   **Microsoft Defender for Cloud (Inc. Resource Manager)**: Pricing tiers in `Shared-Infra` dynamically elevate from `Free` in Engineering to `Standard` in Production across App Services, Key Vaults (`PerKeyVault`), Storage (`DefenderForStorageV2`), Containers, and Resource Manager (`Arm` / `PerApiCall`).

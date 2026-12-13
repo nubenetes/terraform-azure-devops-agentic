@@ -12,6 +12,7 @@
 - [Seven-Domain Provisioning DAG](#2-seven-domain-provisioning-dag)
     - [Forward Dependency Sequence Diagram](#21-forward-dependency-sequence-diagram)
     - [Stage-by-Stage Execution Contract](#22-stage-by-stage-execution-contract)
+    - [Automated CAF and WAF Resource Coverage and Cross-Stage Output Wiring](#23-automated-caf-and-waf-resource-coverage-and-cross-stage-output-wiring)
 - [Reverse-Dependency Teardown Sequence](#3-reverse-dependency-teardown-sequence)
     - [Reverse Destruction Flow Diagram](#31-reverse-destruction-flow-diagram)
 - [Shift-Left Security and Compliance Gates](#4-shift-left-security-and-compliance-gates)
@@ -62,7 +63,30 @@ Inside every stage, [`jobs-provision-terraform-layer.yml`](../pipelines/template
 1.  **`Validate_<layerKey>`**: Checks out source manifests, initializes backend, runs `terraform validate`, and invokes the shared security and test gates template.
 2.  **`Plan_<layerKey>`**: Generates an immutable binary plan (`-out=.../<layerKey>.tfplan`) with environment `.tfvars` and publishes `plan-<layerKey>`.
 3.  **`Approve_<layerKey>`**: Pauses on `ManualValidation@0` for `main` branch or `pro` targets (up to 24 hours).
-4.  **`Apply_<layerKey>`**: Downloads the reviewed plan artifact and applies the exact diff without drift.
+4.  **`Apply_<layerKey>`**: Downloads the reviewed plan artifact and applies the exact diff without drift (and exports Hub outputs in Stage 1 or runs Entra ID CSA PowerShell in Stage 6).
+
+### 2.3 Automated CAF and WAF Resource Coverage and Cross-Stage Output Wiring
+
+```mermaid
+flowchart LR
+    S0["Stage 0: Governance<br/>11 MGs & 9 Policies"] --> S1["Stage 1: Shared-Infra<br/>Hub, DNS, Arm, Budget"]
+    S1 -->|exportHub Outputs| S3["Stage 3: AKS<br/>Cilium, Diag & AMBA"]
+    S1 -->|exportHub Outputs| S5["Stage 5: App-Catalog<br/>WAF DRS 2.1, PE & Auto"]
+    S1 -->|exportHub Outputs| S6["Stage 6: App-Core<br/>WAF, Budgets & Locks"]
+    S6 -->|exportAppCore| CSA["Post-Apply Job<br/>Entra ID CSA (ABAC)"]
+```
+
+Every resource depicted in the CAF-2026 and Azure WAF 2026 architecture diagrams is automated by both the master orchestrators and its dedicated layer pipeline on Terraform `1.15.6` with masked `TF_VAR_` secrets:
+
+| Architecture Layer | CAF and Well-Architected Resources Automated | Master Stage (`01` / `02`) | Standalone Pipeline |
+| :--- | :--- | :--- | :--- |
+| **Platform-Governance** | 11 CAF Dec 2026 MGs (`Workload LZs` + `lz_ai`), 9 MG Policies (`CostCentre` `Modify` tag inheritance, Corp PIP deny), subscription associations | `Stage0` / `Reverse7` | [`01-terraform-provision-platform-governance-pipeline.yml`](../Platform-Governance/01-terraform-provision-platform-governance-pipeline.yml) |
+| **Shared-Infra** | Regional Hub VNets (`10.100.0.0/22` / `10.101.0.0/22`), 6 PrivateLink DNS zones, NAT GW, opt-in Firewall + diagnostics, Defender (`Arm`/`PerApiCall`), AMBA Action Group, Subscription FinOps Budget | `Stage1` / `Reverse6` | [`01-terraform-provision-sharedinfra-pipeline.yml`](../Shared-Infra/01-terraform-provision-sharedinfra-pipeline.yml) |
+| **App-Users** | Microsoft Entra ID groups, users, RBAC and Conditional Access baselines | `Stage2` / `Reverse5` | [`01-terraform-provision-appcore-users-pipeline.yaml`](../App-Users/01-terraform-provision-appcore-users-pipeline.yaml) |
+| **AKS** | Multi-AZ AKS (`["1","2","3"]`), Cilium eBPF / Overlay, Defender, `exportHub` peering + UDR, SSH key download, `allLogs` Diagnostics, AMBA CPU/Mem alerts, RG FinOps Budget, `CanNotDelete` lock | `Stage3` / `Reverse4` | [`01-terraform-provision-AKS-pipeline.yml`](../AKS/01-terraform-provision-AKS-pipeline.yml) |
+| **Day2-ops** | Ingress-NGINX, cert-manager, Prometheus & Grafana via SSH key + AKS kubeconfig secrets | `Stage4` / `Reverse3` | [`01-terraform-provision-day2ops-pipeline.yml`](../Day2-ops/01-terraform-provision-day2ops-pipeline.yml) |
+| **App-Catalog** | Per-tenant `WAF Policy DRS 2.1` + `BotManager 1.0`, Multi-AZ AppGW, `P1v3` Autoscale, Private Endpoints + Hub DNS wiring, per-tenant Diagnostics, AMBA Alerts, FinOps Budgets, `CanNotDelete` locks | `Stage5` / `Reverse2` | [`01-terraform-provision-catalog3-pipeline.yml`](../App-Catalog/01-terraform-provision-catalog3-pipeline.yml) |
+| **App-Core** | `WAF Policy DRS 2.1` + `BotManager 1.0`, Multi-AZ AppGW (`agw_min_capacity=2` in `pro`), `P2v3` Autoscale, `GZRS` Storage, 90d Key Vault, Private Endpoints, Diagnostics, AMBA, FinOps Budget, `CanNotDelete` locks, post-apply Entra CSA | `Stage6` / `Reverse1` | [`01-terraform-provision-appcore-pipeline.yml`](../App-Core/01-terraform-provision-appcore-pipeline.yml) |
 
 ## 3. Reverse-Dependency Teardown Sequence
 

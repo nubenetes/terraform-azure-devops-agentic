@@ -2,7 +2,7 @@
 
 # Define Variables for Environments
 variables:
-  TERRAFORM_VERSION: '1.10.5' #'latest'
+  TERRAFORM_VERSION: '1.15.6' #'latest'
   ARM_USE_OIDC: 'true'
   INFRA_NAME: 'appanalysis'
   RESOURCE_GROUP_NAME_TERRAFORM_STATE: 'rg-azuredevops-pro'

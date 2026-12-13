@@ -1,4 +1,6 @@
 # Reusable Azure DevOps Destroy Job Template for Reverse-Sequence Teardown
+# Supports optional SSH key secure file download, masked TF_VAR_ secrets,
+# and automated pre-destroy CanNotDelete resource lock removal when requested.
 
 parameters:
 - name: layerKey
@@ -17,6 +19,12 @@ parameters:
   type: string
 - name: destroyCommandOptions
   type: string
+- name: downloadSshKey
+  type: boolean
+  default: false
+- name: unlockBeforeDestroy
+  type: boolean
+  default: false
 - name: envVars
   type: object
   default: {}
@@ -30,6 +38,12 @@ jobs:
       deploy:
         steps:
         - checkout: self
+        - ${{ if eq(parameters.downloadSshKey, true) }}:
+          - task: DownloadSecureFile@1
+            displayName: 'Download SSH Public Key'
+            name: sshkey
+            inputs:
+              secureFile: '$(AZURE_DEVOPS_LIBRARY_SECURE_FILE)'
         - task: TerraformInstaller@1
           displayName: 'Install Terraform'
           inputs:
@@ -45,6 +59,21 @@ jobs:
             backendAzureRmContainerName: $(CONTAINER_NAME)
             backendAzureRmKey: ${{ parameters.tfstateKey }}
             workingDirectory: ${{ parameters.workingDirectory }}
+        - ${{ if eq(parameters.unlockBeforeDestroy, true) }}:
+          - task: TerraformTaskV4@4
+            displayName: 'Remove CanNotDelete Locks (${{ parameters.displayLabel }})'
+            continueOnError: true
+            inputs:
+              provider: 'azurerm'
+              command: 'apply'
+              workingDirectory: ${{ parameters.workingDirectory }}
+              environmentServiceNameAzureRM: ${{ parameters.serviceConnectionName }}
+              commandOptions: '-auto-approve -var enable_resource_locks=false ${{ parameters.destroyCommandOptions }}'
+            env:
+              ${{ if eq(parameters.downloadSshKey, true) }}:
+                TF_VAR_ssh_public_key: $(sshkey.secureFilePath)
+              ${{ each pair in parameters.envVars }}:
+                ${{ pair.key }}: ${{ pair.value }}
         - task: TerraformTaskV4@4
           displayName: 'Terraform Destroy (${{ parameters.displayLabel }})'
           inputs:
@@ -54,5 +83,7 @@ jobs:
             environmentServiceNameAzureRM: ${{ parameters.serviceConnectionName }}
             commandOptions: '${{ parameters.destroyCommandOptions }}'
           env:
+            ${{ if eq(parameters.downloadSshKey, true) }}:
+              TF_VAR_ssh_public_key: $(sshkey.secureFilePath)
             ${{ each pair in parameters.envVars }}:
               ${{ pair.key }}: ${{ pair.value }}

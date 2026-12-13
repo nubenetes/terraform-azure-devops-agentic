@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.4.2-agentic] - 2026-12-13
+
+**Automated & Verified by**: **Google Antigravity** using **Gemini 4 Carbon** and **Gemini 4 Hydrogen** (Full End-to-End Pipeline Automation of CAF-2026 & WAF-2026 Resources + Dedicated L7 WAF & Pipeline Wiring Diagrams).
+
+### Added & Fixed (End-to-End Pipeline Automation Parity)
+- **Terraform Engine Alignment (`1.15.6`)**: Upgraded `TERRAFORM_VERSION` from `1.10.5` to `1.15.6` across all 7 stack `configuration/shared-azure-devops-pipeline-vars.{yml,yaml}` files and `pipelines/{01,02,03}-*.yml` so native `terraform test` (`override_during = plan`) executes uniformly in CI.
+- **Complete Variable Groups, Secrets & SSH Key Wiring (`pipelines/01-*`, `02-*`, `jobs-*-terraform-layer.yml`)**:
+  - Wired missing secret Library variable groups (`DevOps-appcore`, `DevOps-App-Catalog`, `Wildcard-Certificates`, `DevOps-aks`) and per-stack `shared-azure-devops-pipeline-vars` into every stage of `01-master` and `02-master`.
+  - Added required `TF_VAR_secret_appGatewayListenerSecure` (`cert-wildcard-*`), `TF_VAR_secret_aks_kube_config_*`, `TF_VAR_secret_azure_devops_sp`, and `TF_VAR_secret_applink_*` mappings cleanly via `envVars` (`0` CLI `-var secret_*` flags).
+  - Added `DownloadSecureFile@1` (`$(AZURE_DEVOPS_LIBRARY_SECURE_FILE)` -> `TF_VAR_ssh_public_key`) on `Stage3_AKS` / `Stage4_Day2Ops` and reverse teardown stages `Reverse3_Day2Ops` / `Reverse4_AKS`.
+- **Cross-Stage Hub-to-Spoke Output Wiring & Runtime Controls**:
+  - Exported `hub_firewall_private_ip_europe` and `hub_firewall_private_ip_us` in `Shared-Infra/terraform-manifests/outputs.tf` and added `exportHubOutputs` in `jobs-provision-terraform-layer.yml` propagating Hub VNet IDs, Firewall Private IPs, and Private DNS Zone ID maps via `stageDependencies` into `Stage3_AKS`, `Stage5_AppCatalog`, and `Stage6_AppCore`.
+  - Exposed runtime CAF/WAF pipeline parameters (`enableSubscriptionAssociations`, `enableAzureFirewall`, `firewallSkuTier`, `enableHubSpokePeering`, `enableForcedTunneling`, `enablePrivateEndpoints`, `enableDiagnosticSettings`, `enableAmbaAlerts`, `enableFinOpsBudgets`, `enableServicePlanAutoscale`, `enableAppServiceZoneBalancing`, `enableResourceLocks`, `runEntraCustomSecurityAttributes`) and removed `-refresh=false` on live `01-master` plans.
+  - Added post-apply `AssignEntraCSA_app_core` job (`01-assign-customSecurityAttributes.ps1`) on `Stage6_AppCore` and automated `unlockBeforeDestroy` lock removal (`enable_resource_locks=false`) in `02-master` (`unlockProductionLocksBeforeDestroy: true`).
+- **Additional Diagrams (`docs/151`, `docs/413`)**:
+  - Added a dedicated **L7 Web Application Firewall v2 (`DRS 2.1` + `BotManager 1.0`) Mermaid Diagram** in `docs/151` Section `4.2` and a **Cross-Stage Hub-to-Spoke Automation Diagram + Stack-to-Pipeline Traceability Matrix** in `docs/413` Section `2.3` (`75` total Mermaid SVGs).
+
 ## [2.4.1-agentic] - 2026-12-13
 
 **Refined by**: **Google Antigravity** using **Gemini 4 Carbon** and **Gemini 4 Hydrogen** (Open CAF/WAF Mermaid Diagrams, 3-Era Categorized Delta Inventory & End-to-End Lifecycle Runbook).

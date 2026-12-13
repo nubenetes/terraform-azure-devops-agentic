@@ -1,6 +1,7 @@
-# Master Reverse-Dependency CAF-2026 Teardown Pipeline
+# Master Reverse-Dependency CAF-2026 & WAF-2026 Teardown Pipeline
 # Enforces strict reverse-order destruction across all 7 domains with mandatory
-# ManualValidation@0 blast-radius approval gates prior to destructive execution.
+# ManualValidation@0 blast-radius approval gates, complete masked TF_VAR_secret_* bindings,
+# SSH key download for AKS/Day2-ops, and automated CanNotDelete lock removal before destroy.
 
 trigger: none
 
@@ -53,9 +54,13 @@ parameters:
   displayName: 'Step 7 (Reverse): Destroy Platform-Governance'
   type: boolean
   default: false
+- name: unlockProductionLocksBeforeDestroy
+  displayName: 'Pre-Destroy Safety: Remove CanNotDelete Resource Locks in PRO Before Destroy'
+  type: boolean
+  default: true
 
 variables:
-  TERRAFORM_VERSION: '1.10.5'
+  TERRAFORM_VERSION: '1.15.6'
   ARM_USE_OIDC: 'true'
   RESOURCE_GROUP_NAME_TERRAFORM_STATE: 'rg-azuredevops-pro'
   STORAGE_ACCOUNT_NAME: 'sttfstateenterprisepro'
@@ -77,7 +82,7 @@ stages:
     - task: ManualValidation@0
       inputs:
         notifyUsers: 'cloud-admin@example.com'
-        instructions: 'CRITICAL: Confirm reverse-sequence CAF-2026 teardown parameters before destroying any layer.'
+        instructions: 'CRITICAL: Confirm reverse-sequence CAF-2026 & WAF-2026 teardown parameters before destroying any layer.'
         onTimeout: 'reject'
 
 - stage: Reverse1_AppCore
@@ -85,10 +90,13 @@ stages:
   dependsOn: Destroy_Approval_Gate
   condition: and(succeeded(), eq('${{ parameters.destroyAppCore }}', 'true'))
   variables:
-  - group: DevOps-aks
+  - template: ../App-Core/configuration/shared-azure-devops-pipeline-vars.yml
   - template: ../App-Core/configuration/developbranch-service-connections.yml
   - ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
     - template: ../App-Core/configuration/mainbranch-service-connections.yml
+  - group: DevOps-appcore
+  - group: Wildcard-Certificates
+  - group: DevOps-aks
   - ${{ if eq(parameters.targetAppEnvironment, 'pro') }}:
     - name: STAGE_SERVICE_CONNECTION
       value: $(SERVICE_CONNECTION_NAME_PRO)
@@ -115,24 +123,59 @@ stages:
       serviceConnectionTfstate: $(SERVICE_CONNECTION_NAME_TFSTATE)
       targetEnvironment: '${{ parameters.targetAppEnvironment }}'
       destroyCommandOptions: '-var environment=${{ parameters.targetAppEnvironment }} -var gitbranch=$(GIT_BRANCH) -var-file="${{ parameters.targetAppEnvironment }}-$(GIT_BRANCH)branch.tfvars"'
+      unlockBeforeDestroy: ${{ and(eq(parameters.unlockProductionLocksBeforeDestroy, true), eq(parameters.targetAppEnvironment, 'pro')) }}
       envVars:
-        TF_VAR_secret_docker_registry_server_password: '$(docker-registry-server-password)'
-        TF_VAR_secret_mongodb_atlas_public_key: '$(mongodb-atlas-public-key)'
-        TF_VAR_secret_mongodb_atlas_private_key: '$(mongodb-atlas-private-key)'
-        TF_VAR_secret_mongodb_atlas_dbadmin_password: '$(mongodb-atlas-dbadmin-password)'
-        TF_VAR_secret_mongodb_atlas_dbuser_password: '$(mongodb-atlas-dbuser-password)'
-        TF_VAR_secret_applink_azure_devops_endpoint_pat: '$(applink-azure-devops-endpoint-pat)'
+        TF_VAR_secret_applink_azure_devops_endpoint_pat: '$(appcore-backend-applink-download-key)'
         TF_VAR_secret_applink_cloud_email_apikey: '$(applink-cloud-email-apikey)'
+        ${{ if and(eq(variables['Build.SourceBranchName'], 'main'), eq(parameters.targetAppEnvironment, 'pro')) }}:
+          TF_VAR_secret_docker_registry_server_password: '$(docker-registry-password-appcorepro)'
+          TF_VAR_secret_mongodb_atlas_public_key: '$(mongodb-atlas-Enterprise-public-key)'
+          TF_VAR_secret_mongodb_atlas_private_key: '$(mongodb-atlas-Enterprise-private-key)'
+          TF_VAR_secret_mongodb_atlas_dbadmin_password: '$(mongodb-atlas-Enterprise-dbadmin-password)'
+          TF_VAR_secret_mongodb_atlas_dbuser_password: '$(mongodb-atlas-Enterprise-dbuser-password)'
+          TF_VAR_secret_aks_kube_config_host_europe: '$(aks-pro-kube-config-host)'
+          TF_VAR_secret_aks_kube_config_cluster_ca_certificate_europe: '$(aks-pro-kube-config-cluster-ca-certificate)'
+          TF_VAR_secret_aks_kube_config_host_unitedstates: '$(aks-pro-kube-config-host-usa)'
+          TF_VAR_secret_aks_kube_config_cluster_ca_certificate_unitedstates: '$(aks-pro-kube-config-cluster-ca-certificate-usa)'
+          TF_VAR_secret_azure_devops_sp: '$(sp-appcore-Enterprise-pro)'
+          TF_VAR_secret_appGatewayListenerSecure: '$(cert-wildcard-apps-enterprise-com)'
+        ${{ elseif eq(variables['Build.SourceBranchName'], 'main') }}:
+          TF_VAR_secret_docker_registry_server_password: '$(docker-registry-password-appcoredev)'
+          TF_VAR_secret_mongodb_atlas_public_key: '$(mongodb-atlas-Enterprisedevtest-public-key)'
+          TF_VAR_secret_mongodb_atlas_private_key: '$(mongodb-atlas-Enterprisedevtest-private-key)'
+          TF_VAR_secret_mongodb_atlas_dbadmin_password: '$(mongodb-atlas-Enterprisedevtest-dbadmin-password)'
+          TF_VAR_secret_mongodb_atlas_dbuser_password: '$(mongodb-atlas-Enterprisedevtest-dbuser-password)'
+          TF_VAR_secret_aks_kube_config_host_europe: '$(aks-eng-kube-config-host)'
+          TF_VAR_secret_aks_kube_config_cluster_ca_certificate_europe: '$(aks-eng-kube-config-cluster-ca-certificate)'
+          TF_VAR_secret_aks_kube_config_host_unitedstates: '$(aks-eng-kube-config-host)'
+          TF_VAR_secret_aks_kube_config_cluster_ca_certificate_unitedstates: '$(aks-eng-kube-config-cluster-ca-certificate-usa)'
+          TF_VAR_secret_azure_devops_sp: '$(sp-appcore-Enterprise-dev)'
+          TF_VAR_secret_appGatewayListenerSecure: '$(cert-wildcard-eng-enterprise-com)'
+        ${{ else }}:
+          TF_VAR_secret_docker_registry_server_password: '$(docker-registry-password-appcoredev)'
+          TF_VAR_secret_mongodb_atlas_public_key: '$(mongodb-atlas-Enterprisedevtest-public-key)'
+          TF_VAR_secret_mongodb_atlas_private_key: '$(mongodb-atlas-Enterprisedevtest-private-key)'
+          TF_VAR_secret_mongodb_atlas_dbadmin_password: '$(mongodb-atlas-Enterprisedevtest-dbadmin-password)'
+          TF_VAR_secret_mongodb_atlas_dbuser_password: '$(mongodb-atlas-Enterprisedevtest-dbuser-password)'
+          TF_VAR_secret_aks_kube_config_host_europe: '$(aks-deng-kube-config-host)'
+          TF_VAR_secret_aks_kube_config_cluster_ca_certificate_europe: '$(aks-deng-kube-config-cluster-ca-certificate)'
+          TF_VAR_secret_aks_kube_config_host_unitedstates: '$(aks-deng-kube-config-host)'
+          TF_VAR_secret_aks_kube_config_cluster_ca_certificate_unitedstates: '$(aks-deng-kube-config-cluster-ca-certificate-usa)'
+          TF_VAR_secret_azure_devops_sp: '$(sp-appcore-Enterprise-devops)'
+          TF_VAR_secret_appGatewayListenerSecure: '$(cert-wildcard-deng-enterprise-com)'
 
 - stage: Reverse2_AppCatalog
   displayName: '2. Destroy App-Catalog (${{ parameters.targetAppEnvironment }})'
   dependsOn: Reverse1_AppCore
   condition: and(in(dependencies.Reverse1_AppCore.result, 'Succeeded', 'Skipped'), eq('${{ parameters.destroyAppCatalog }}', 'true'))
   variables:
-  - group: DevOps-aks
+  - template: ../App-Catalog/configuration/shared-azure-devops-pipeline-vars.yml
   - template: ../App-Catalog/configuration/developbranch-service-connections.yml
   - ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
     - template: ../App-Catalog/configuration/mainbranch-service-connections.yml
+  - group: DevOps-App-Catalog
+  - group: Wildcard-Certificates
+  - group: DevOps-aks
   - ${{ if eq(parameters.targetAppEnvironment, 'pro') }}:
     - name: STAGE_SERVICE_CONNECTION
       value: $(SERVICE_CONNECTION_NAME_PRO)
@@ -159,23 +202,39 @@ stages:
       serviceConnectionTfstate: $(SERVICE_CONNECTION_NAME_TFSTATE)
       targetEnvironment: '${{ parameters.targetAppEnvironment }}'
       destroyCommandOptions: '-var environment=${{ parameters.targetAppEnvironment }} -var gitbranch=$(GIT_BRANCH) -var-file="${{ parameters.targetAppEnvironment }}-$(GIT_BRANCH)branch.tfvars"'
+      unlockBeforeDestroy: ${{ and(eq(parameters.unlockProductionLocksBeforeDestroy, true), eq(parameters.targetAppEnvironment, 'pro')) }}
       envVars:
-        TF_VAR_secret_docker_registry_server_password: '$(docker-registry-server-password)'
-        TF_VAR_secret_app_analysis_config_key: '$(app-analysis-config-key)'
-        TF_VAR_secret_mongodb_atlas_public_key: '$(mongodb-atlas-public-key)'
-        TF_VAR_secret_mongodb_atlas_private_key: '$(mongodb-atlas-private-key)'
-        TF_VAR_secret_mongodb_atlas_dbadmin_password: '$(mongodb-atlas-dbadmin-password)'
-        TF_VAR_secret_mongodb_atlas_dbuser_password: '$(mongodb-atlas-dbuser-password)'
+        TF_VAR_secret_docker_registry_server_password: '$(docker-registry-password-appanalysispro)'
+        TF_VAR_secret_app_analysis_config_key: '$(app-analysis-config-key-myclient-dev)'
+        TF_VAR_secret_mongodb_atlas_public_key: '$(mongodb-atlas-Enterprisedevtest-public-key)'
+        TF_VAR_secret_mongodb_atlas_private_key: '$(mongodb-atlas-Enterprisedevtest-private-key)'
+        TF_VAR_secret_mongodb_atlas_dbadmin_password: '$(mongodb-atlas-Enterprisedevtest-dbuser-password)'
+        TF_VAR_secret_mongodb_atlas_dbuser_password: '$(mongodb-atlas-Enterprisedevtest-dbuser-password)'
+        TF_VAR_secret_aks_kube_config_host_europe: '$(aks-eng-kube-config-host)'
+        TF_VAR_secret_aks_kube_config_client_certificate_europe: '$(aks-eng-kube-config-client-certificate)'
+        TF_VAR_secret_aks_kube_config_client_key_europe: '$(aks-eng-kube-config-client-key)'
+        TF_VAR_secret_aks_kube_config_cluster_ca_certificate_europe: '$(aks-eng-kube-config-cluster-ca-certificate)'
+        TF_VAR_secret_aks_kube_config_host_unitedstates: '$(aks-eng-usa-kube-config-host)'
+        TF_VAR_secret_aks_kube_config_client_certificate_unitedstates: '$(aks-eng-kube-config-client-certificate-usa)'
+        TF_VAR_secret_aks_kube_config_client_key_unitedstates: '$(aks-eng-kube-config-client-key-usa)'
+        TF_VAR_secret_aks_kube_config_cluster_ca_certificate_unitedstates: '$(aks-eng-kube-config-cluster-ca-certificate-usa)'
+        ${{ if and(eq(variables['Build.SourceBranchName'], 'main'), eq(parameters.targetAppEnvironment, 'pro')) }}:
+          TF_VAR_secret_appGatewayListenerSecure: '$(cert-wildcard-apps-enterprise-com)'
+        ${{ elseif eq(variables['Build.SourceBranchName'], 'main') }}:
+          TF_VAR_secret_appGatewayListenerSecure: '$(cert-wildcard-eng-enterprise-com)'
+        ${{ else }}:
+          TF_VAR_secret_appGatewayListenerSecure: '$(cert-wildcard-deng-enterprise-com)'
 
 - stage: Reverse3_Day2Ops
   displayName: '3. Destroy Day2-ops (${{ parameters.targetPlatformEnvironment }})'
   dependsOn: Reverse2_AppCatalog
   condition: and(in(dependencies.Reverse2_AppCatalog.result, 'Succeeded', 'Skipped'), eq('${{ parameters.destroyDay2Ops }}', 'true'))
   variables:
-  - group: DevOps-aks
+  - template: ../Day2-ops/configuration/shared-azure-devops-pipeline-vars.yml
   - template: ../Day2-ops/configuration/developbranch-service-connections.yml
   - ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
     - template: ../Day2-ops/configuration/mainbranch-service-connections.yml
+  - group: DevOps-aks
   - ${{ if eq(parameters.targetPlatformEnvironment, 'pro') }}:
     - name: STAGE_SERVICE_CONNECTION
       value: $(SERVICE_CONNECTION_NAME_PRO)
@@ -193,16 +252,37 @@ stages:
       serviceConnectionTfstate: $(SERVICE_CONNECTION_NAME_TFSTATE)
       targetEnvironment: '${{ parameters.targetPlatformEnvironment }}'
       destroyCommandOptions: '-var environment=${{ parameters.targetPlatformEnvironment }} -var gitbranch=$(GIT_BRANCH) -var-file="${{ parameters.targetPlatformEnvironment }}-$(GIT_BRANCH)branch.tfvars"'
+      downloadSshKey: true
+      envVars:
+        ${{ if and(eq(variables['Build.SourceBranchName'], 'main'), eq(parameters.targetPlatformEnvironment, 'pro')) }}:
+          TF_VAR_secret_aks_kube_config_host_europe: '$(aks-pro-kube-config-host)'
+          TF_VAR_secret_aks_kube_config_cluster_ca_certificate_europe: '$(aks-pro-kube-config-cluster-ca-certificate)'
+          TF_VAR_secret_aks_kube_config_host_unitedstates: '$(aks-pro-kube-config-host-usa)'
+          TF_VAR_secret_aks_kube_config_cluster_ca_certificate_unitedstates: '$(aks-pro-kube-config-cluster-ca-certificate-usa)'
+          TF_VAR_secret_azure_devops_sp: '$(sp-day2ops-Enterprise-pro)'
+        ${{ elseif eq(variables['Build.SourceBranchName'], 'main') }}:
+          TF_VAR_secret_aks_kube_config_host_europe: '$(aks-eng-kube-config-host)'
+          TF_VAR_secret_aks_kube_config_cluster_ca_certificate_europe: '$(aks-eng-kube-config-cluster-ca-certificate)'
+          TF_VAR_secret_aks_kube_config_host_unitedstates: '$(aks-eng-usa-kube-config-host)'
+          TF_VAR_secret_aks_kube_config_cluster_ca_certificate_unitedstates: '$(aks-eng-kube-config-cluster-ca-certificate-usa)'
+          TF_VAR_secret_azure_devops_sp: '$(sp-day2ops-Enterprise-dev)'
+        ${{ else }}:
+          TF_VAR_secret_aks_kube_config_host_europe: '$(aks-deng-kube-config-host)'
+          TF_VAR_secret_aks_kube_config_cluster_ca_certificate_europe: '$(aks-deng-kube-config-cluster-ca-certificate)'
+          TF_VAR_secret_aks_kube_config_host_unitedstates: '$(aks-deng-usa-kube-config-host)'
+          TF_VAR_secret_aks_kube_config_cluster_ca_certificate_unitedstates: '$(aks-deng-kube-config-cluster-ca-certificate-usa)'
+          TF_VAR_secret_azure_devops_sp: '$(sp-day2ops-Enterprise-devops)'
 
 - stage: Reverse4_AKS
   displayName: '4. Destroy AKS (${{ parameters.targetPlatformEnvironment }})'
   dependsOn: Reverse3_Day2Ops
   condition: and(in(dependencies.Reverse3_Day2Ops.result, 'Succeeded', 'Skipped'), eq('${{ parameters.destroyAKS }}', 'true'))
   variables:
-  - group: DevOps-aks
+  - template: ../AKS/configuration/shared-azure-devops-pipeline-vars.yml
   - template: ../AKS/configuration/developbranch-service-connections.yml
   - ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
     - template: ../AKS/configuration/mainbranch-service-connections.yml
+  - group: DevOps-aks
   - ${{ if eq(parameters.targetPlatformEnvironment, 'pro') }}:
     - name: STAGE_SERVICE_CONNECTION
       value: $(SERVICE_CONNECTION_NAME_PRO)
@@ -220,16 +300,20 @@ stages:
       serviceConnectionTfstate: $(SERVICE_CONNECTION_NAME_TFSTATE)
       targetEnvironment: '${{ parameters.targetPlatformEnvironment }}'
       destroyCommandOptions: '-var environment=${{ parameters.targetPlatformEnvironment }} -var gitbranch=$(GIT_BRANCH) -var-file="${{ parameters.targetPlatformEnvironment }}-$(GIT_BRANCH)branch.tfvars"'
+      downloadSshKey: true
+      unlockBeforeDestroy: ${{ and(eq(parameters.unlockProductionLocksBeforeDestroy, true), eq(parameters.targetPlatformEnvironment, 'pro')) }}
 
 - stage: Reverse5_AppUsers
   displayName: '5. Destroy App-Users (Entra ID)'
   dependsOn: Reverse4_AKS
   condition: and(in(dependencies.Reverse4_AKS.result, 'Succeeded', 'Skipped'), eq('${{ parameters.destroyAppUsers }}', 'true'))
   variables:
-  - group: DevOps-aks
+  - template: ../App-Users/configuration/shared-azure-devops-pipeline-vars.yaml
+  - template: ../App-Users/configuration/variable-group.yaml
   - template: ../App-Users/configuration/developbranch-service-connections.yaml
   - ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
     - template: ../App-Users/configuration/mainbranch-service-connections.yaml
+  - group: DevOps-aks
   - ${{ if eq(parameters.targetPlatformEnvironment, 'pro') }}:
     - name: STAGE_SERVICE_CONNECTION
       value: $(SERVICE_CONNECTION_NAME_PRO)
@@ -246,20 +330,18 @@ stages:
       serviceConnectionName: $(STAGE_SERVICE_CONNECTION)
       serviceConnectionTfstate: $(SERVICE_CONNECTION_NAME_TFSTATE)
       targetEnvironment: '${{ parameters.targetPlatformEnvironment }}'
-      destroyCommandOptions: '-var gitbranch=$(GIT_BRANCH)'
-      envVars:
-        TF_VAR_secret_default_password_internal_users: '$(appcore-default-password-internal-users)'
-        TF_VAR_secret_default_password_external_users: '$(appcore-default-password-external-users)'
+      destroyCommandOptions: '-var gitbranch=$(GIT_BRANCH) -var environment=${{ parameters.targetPlatformEnvironment }}'
 
 - stage: Reverse6_SharedInfra
   displayName: '6. Destroy Shared-Infra (${{ parameters.targetPlatformEnvironment }})'
   dependsOn: Reverse5_AppUsers
   condition: and(in(dependencies.Reverse5_AppUsers.result, 'Succeeded', 'Skipped'), eq('${{ parameters.destroySharedInfra }}', 'true'))
   variables:
-  - group: DevOps-aks
+  - template: ../Shared-Infra/configuration/shared-azure-devops-pipeline-vars.yml
   - template: ../Shared-Infra/configuration/developbranch-service-connections.yml
   - ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
     - template: ../Shared-Infra/configuration/mainbranch-service-connections.yml
+  - group: DevOps-aks
   - ${{ if eq(parameters.targetPlatformEnvironment, 'pro') }}:
     - name: STAGE_SERVICE_CONNECTION
       value: $(SERVICE_CONNECTION_NAME_PRO)
@@ -277,16 +359,18 @@ stages:
       serviceConnectionTfstate: $(SERVICE_CONNECTION_NAME_TFSTATE)
       targetEnvironment: '${{ parameters.targetPlatformEnvironment }}'
       destroyCommandOptions: '-var environment=${{ parameters.targetPlatformEnvironment }} -var gitbranch=$(GIT_BRANCH) -var-file="${{ parameters.targetPlatformEnvironment }}-$(GIT_BRANCH)branch.tfvars"'
+      unlockBeforeDestroy: ${{ and(eq(parameters.unlockProductionLocksBeforeDestroy, true), eq(parameters.targetPlatformEnvironment, 'pro')) }}
 
 - stage: Reverse7_PlatformGovernance
   displayName: '7. Destroy Platform-Governance (${{ parameters.targetPlatformEnvironment }})'
   dependsOn: Reverse6_SharedInfra
   condition: and(in(dependencies.Reverse6_SharedInfra.result, 'Succeeded', 'Skipped'), eq('${{ parameters.destroyPlatformGovernance }}', 'true'))
   variables:
-  - group: DevOps-aks
+  - template: ../Platform-Governance/configuration/shared-azure-devops-pipeline-vars.yml
   - template: ../Platform-Governance/configuration/developbranch-service-connections.yml
   - ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
     - template: ../Platform-Governance/configuration/mainbranch-service-connections.yml
+  - group: DevOps-aks
   - ${{ if eq(parameters.targetPlatformEnvironment, 'pro') }}:
     - name: STAGE_SERVICE_CONNECTION
       value: $(SERVICE_CONNECTION_NAME_PRO)

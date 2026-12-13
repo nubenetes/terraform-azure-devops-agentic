@@ -132,6 +132,16 @@ output "hub_vnet_id_us" {
   value       = local.deploy_United_States && var.enable_hub_network ? module.hub_network_us[0].hub_vnet_id : null
 }
 
+output "hub_firewall_private_ip_europe" {
+  description = "Private IP address of North Europe Hub Azure Firewall when enabled"
+  value       = local.deploy_Europe && var.enable_hub_network ? module.hub_network_europe[0].hub_firewall_private_ip : null
+}
+
+output "hub_firewall_private_ip_us" {
+  description = "Private IP address of Central US Hub Azure Firewall when enabled"
+  value       = local.deploy_United_States && var.enable_hub_network ? module.hub_network_us[0].hub_firewall_private_ip : null
+}
+
 output "hub_private_dns_zone_ids_europe" {
   description = "Centralized Hub Private DNS Zone IDs in North Europe"
   value       = local.deploy_Europe && var.enable_hub_network ? module.hub_network_europe[0].private_dns_zone_ids : {}

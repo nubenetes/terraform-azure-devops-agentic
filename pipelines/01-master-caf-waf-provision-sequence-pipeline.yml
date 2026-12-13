@@ -1,7 +1,9 @@
 # Master End-to-End CAF-2026 & Azure WAF 2026 Provisioning Sequence Pipeline
 # Orchestrates all 7 architectural domains in strict dependency order with
 # Shift-Left Security Gates (TFLint, Checkov, Trivy, terraform test),
-# OIDC Workload Identity Federation, masked TF_VAR_ secrets, and ManualValidation@0 gates.
+# OIDC Workload Identity Federation, complete TF_VAR_secret_* environment bindings,
+# cross-stage Hub-to-Spoke output propagation, post-apply Entra ID CSA provisioning,
+# and ManualValidation@0 gates.
 
 trigger: none
 
@@ -45,11 +47,11 @@ parameters:
   - 'pre'
   - 'pro'
 - name: deployPlatformGovernance
-  displayName: 'Stage 0: Deploy Platform-Governance (CAF Management Groups & Azure Policy)'
+  displayName: 'Stage 0: Deploy Platform-Governance (11 CAF MGs & 9 Azure Policies)'
   type: boolean
   default: true
 - name: deploySharedInfra
-  displayName: 'Stage 1: Deploy Shared-Infra (Hub VNet, Private DNS, NAT/Firewall, Defender)'
+  displayName: 'Stage 1: Deploy Shared-Infra (Hub VNet, 6 Private DNS, Defender Arm, AMBA, Budget)'
   type: boolean
   default: true
 - name: deployAppUsers
@@ -57,7 +59,7 @@ parameters:
   type: boolean
   default: true
 - name: deployAKS
-  displayName: 'Stage 3: Deploy AKS (Multi-AZ Compute Spoke, Cilium eBPF & Workload Identity)'
+  displayName: 'Stage 3: Deploy AKS (Multi-AZ Compute Spoke, Cilium eBPF, Diagnostics & AMBA)'
   type: boolean
   default: true
 - name: deployDay2Ops
@@ -65,16 +67,71 @@ parameters:
   type: boolean
   default: true
 - name: deployAppCatalog
-  displayName: 'Stage 5: Deploy App-Catalog (Catalog Services, WAF Policy DRS 2.1, MongoDB)'
+  displayName: 'Stage 5: Deploy App-Catalog (WAF v2 DRS 2.1, Private Endpoints, AMBA, Autoscale)'
   type: boolean
   default: true
 - name: deployAppCore
-  displayName: 'Stage 6: Deploy App-Core (Core Workloads, WAF Policy DRS 2.1, Backup, Private Link)'
+  displayName: 'Stage 6: Deploy App-Core (WAF v2 DRS 2.1, Backup, AMBA, Autoscale & Entra CSA)'
+  type: boolean
+  default: true
+- name: enableSubscriptionAssociations
+  displayName: 'CAF: Associate Target Subscriptions to Management Groups (main/pro)'
+  type: boolean
+  default: false
+- name: enableAzureFirewall
+  displayName: 'Hub Security: Provision Multi-AZ Azure Firewall & Firewall Policy in Shared-Infra'
+  type: boolean
+  default: false
+- name: firewallSkuTier
+  displayName: 'Hub Security: Azure Firewall SKU Tier'
+  type: string
+  default: 'Standard'
+  values:
+  - 'Standard'
+  - 'Premium'
+- name: enableHubSpokePeering
+  displayName: 'Network: Wire Spoke-to-Hub VNet Peering Using Stage 1 Hub Outputs'
+  type: boolean
+  default: false
+- name: enableForcedTunneling
+  displayName: 'Zero-Trust Routing: Force AKS Node Egress (0.0.0.0/0) Through Hub Firewall'
+  type: boolean
+  default: false
+- name: enablePrivateEndpoints
+  displayName: 'Zero-Trust Storage/KV/WebApps: Enable Private Endpoints & Disable Public Access'
+  type: boolean
+  default: false
+- name: enableDiagnosticSettings
+  displayName: 'WAF Ops Excellence: Stream allLogs & AllMetrics to Log Analytics'
+  type: boolean
+  default: true
+- name: enableAmbaAlerts
+  displayName: 'WAF Ops Excellence: Provision Azure Monitor Baseline Alerts (AMBA)'
+  type: boolean
+  default: true
+- name: enableFinOpsBudgets
+  displayName: 'WAF Cost Opt: Provision FinOps Subscription & Resource Group Budgets (80/100/110%)'
+  type: boolean
+  default: true
+- name: enableServicePlanAutoscale
+  displayName: 'WAF Perf Efficiency: Enable App Service Plan CPU Autoscale'
+  type: boolean
+  default: true
+- name: enableAppServiceZoneBalancing
+  displayName: 'WAF Reliability: Enable 3-Zone App Service Plan Zone Redundancy (pro only)'
+  type: boolean
+  default: false
+- name: enableResourceLocks
+  displayName: 'WAF Reliability: Enable CanNotDelete Resource Locks on Production Core Assets'
+  type: boolean
+  default: false
+- name: runEntraCustomSecurityAttributes
+  displayName: 'Entra ID ABAC: Run Post-Apply 01-assign-customSecurityAttributes.ps1 in Stage 6'
   type: boolean
   default: true
 
 variables:
-  TERRAFORM_VERSION: '1.10.5'
+  TERRAFORM_VERSION: '1.15.6'
   ARM_USE_OIDC: 'true'
   RESOURCE_GROUP_NAME_TERRAFORM_STATE: 'rg-azuredevops-pro'
   STORAGE_ACCOUNT_NAME: 'sttfstateenterprisepro'
@@ -87,16 +144,17 @@ variables:
 
 stages:
 ################################################################################
-# STAGE 0: Platform Governance (CAF Management Groups & Azure Policy)
+# STAGE 0: Platform Governance (11 CAF Management Groups & 9 Azure Policies)
 ################################################################################
 - stage: Stage0_PlatformGovernance
-  displayName: '0. Platform-Governance (CAF MG & Policy)'
+  displayName: '0. Platform-Governance (CAF 11 MGs & 9 Policies)'
   condition: eq('${{ parameters.deployPlatformGovernance }}', 'true')
   variables:
-  - group: DevOps-aks
+  - template: ../Platform-Governance/configuration/shared-azure-devops-pipeline-vars.yml
   - template: ../Platform-Governance/configuration/developbranch-service-connections.yml
   - ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
     - template: ../Platform-Governance/configuration/mainbranch-service-connections.yml
+  - group: DevOps-aks
   - ${{ if eq(parameters.targetPlatformEnvironment, 'pro') }}:
     - name: STAGE_SERVICE_CONNECTION
       value: $(SERVICE_CONNECTION_NAME_PRO)
@@ -113,21 +171,24 @@ stages:
       serviceConnectionName: $(STAGE_SERVICE_CONNECTION)
       serviceConnectionTfstate: $(SERVICE_CONNECTION_NAME_TFSTATE)
       targetEnvironment: '${{ parameters.targetPlatformEnvironment }}'
-      planCommandOptions: '-refresh=false -var environment=${{ parameters.targetPlatformEnvironment }} -var gitbranch=$(GIT_BRANCH) -var-file="${{ parameters.targetPlatformEnvironment }}-$(GIT_BRANCH)branch.tfvars"'
+      planCommandOptions: '-var environment=${{ parameters.targetPlatformEnvironment }} -var gitbranch=$(GIT_BRANCH) -var-file="${{ parameters.targetPlatformEnvironment }}-$(GIT_BRANCH)branch.tfvars"'
       runTerraformTest: true
+      envVars:
+        TF_VAR_enable_subscription_associations: '${{ parameters.enableSubscriptionAssociations }}'
 
 ################################################################################
-# STAGE 1: Shared-Infra (Hub VNet, Private DNS, NAT/Firewall, Defender)
+# STAGE 1: Shared-Infra (Hub VNet, 6 Private DNS, NAT/Firewall, Defender, Budget)
 ################################################################################
 - stage: Stage1_SharedInfra
-  displayName: '1. Shared-Infra (Hub Network, DNS & Defender)'
+  displayName: '1. Shared-Infra (Hub Network, DNS, Defender, AMBA & FinOps)'
   dependsOn: Stage0_PlatformGovernance
   condition: and(in(dependencies.Stage0_PlatformGovernance.result, 'Succeeded', 'Skipped'), eq('${{ parameters.deploySharedInfra }}', 'true'))
   variables:
-  - group: DevOps-aks
+  - template: ../Shared-Infra/configuration/shared-azure-devops-pipeline-vars.yml
   - template: ../Shared-Infra/configuration/developbranch-service-connections.yml
   - ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
     - template: ../Shared-Infra/configuration/mainbranch-service-connections.yml
+  - group: DevOps-aks
   - ${{ if eq(parameters.targetPlatformEnvironment, 'pro') }}:
     - name: STAGE_SERVICE_CONNECTION
       value: $(SERVICE_CONNECTION_NAME_PRO)
@@ -144,8 +205,16 @@ stages:
       serviceConnectionName: $(STAGE_SERVICE_CONNECTION)
       serviceConnectionTfstate: $(SERVICE_CONNECTION_NAME_TFSTATE)
       targetEnvironment: '${{ parameters.targetPlatformEnvironment }}'
-      planCommandOptions: '-refresh=false -var environment=${{ parameters.targetPlatformEnvironment }} -var gitbranch=$(GIT_BRANCH) -var-file="${{ parameters.targetPlatformEnvironment }}-$(GIT_BRANCH)branch.tfvars"'
+      planCommandOptions: '-var environment=${{ parameters.targetPlatformEnvironment }} -var gitbranch=$(GIT_BRANCH) -var-file="${{ parameters.targetPlatformEnvironment }}-$(GIT_BRANCH)branch.tfvars"'
       runTerraformTest: true
+      exportHubOutputs: true
+      envVars:
+        TF_VAR_enable_azure_firewall: '${{ parameters.enableAzureFirewall }}'
+        TF_VAR_firewall_sku_tier: '${{ parameters.firewallSkuTier }}'
+        TF_VAR_enable_diagnostic_settings: '${{ parameters.enableDiagnosticSettings }}'
+        TF_VAR_enable_amba_alerts: '${{ parameters.enableAmbaAlerts }}'
+        TF_VAR_enable_finops_budgets: '${{ parameters.enableFinOpsBudgets }}'
+        TF_VAR_enable_resource_locks: '${{ parameters.enableResourceLocks }}'
 
 ################################################################################
 # STAGE 2: App-Users (Entra ID Groups, RBAC & Conditional Access Policies)
@@ -155,10 +224,12 @@ stages:
   dependsOn: Stage1_SharedInfra
   condition: and(in(dependencies.Stage1_SharedInfra.result, 'Succeeded', 'Skipped'), eq('${{ parameters.deployAppUsers }}', 'true'))
   variables:
-  - group: DevOps-aks
+  - template: ../App-Users/configuration/shared-azure-devops-pipeline-vars.yaml
+  - template: ../App-Users/configuration/variable-group.yaml
   - template: ../App-Users/configuration/developbranch-service-connections.yaml
   - ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
     - template: ../App-Users/configuration/mainbranch-service-connections.yaml
+  - group: DevOps-aks
   - ${{ if eq(parameters.targetPlatformEnvironment, 'pro') }}:
     - name: STAGE_SERVICE_CONNECTION
       value: $(SERVICE_CONNECTION_NAME_PRO)
@@ -175,27 +246,32 @@ stages:
       serviceConnectionName: $(STAGE_SERVICE_CONNECTION)
       serviceConnectionTfstate: $(SERVICE_CONNECTION_NAME_TFSTATE)
       targetEnvironment: '${{ parameters.targetPlatformEnvironment }}'
-      planCommandOptions: '-refresh=false -var gitbranch=$(GIT_BRANCH)'
+      planCommandOptions: '-var gitbranch=$(GIT_BRANCH) -var environment=${{ parameters.targetPlatformEnvironment }}'
       runTerraformTest: false
       checkoutAppUsersYaml: ${{ eq(variables['Build.SourceBranchName'], 'main') }}
-      envVars:
-        TF_VAR_secret_default_password_internal_users: '$(appcore-default-password-internal-users)'
-        TF_VAR_secret_default_password_external_users: '$(appcore-default-password-external-users)'
 
 ################################################################################
-# STAGE 3: AKS Compute Spoke (Multi-AZ, Cilium eBPF, Workload Identity)
+# STAGE 3: AKS Compute Spoke (Multi-AZ, Cilium eBPF, Diagnostics, AMBA, Budget)
 ################################################################################
 - stage: Stage3_AKS
-  displayName: '3. AKS (Multi-AZ Compute & Cilium eBPF)'
+  displayName: '3. AKS (Multi-AZ Compute, Cilium eBPF, Diagnostics & AMBA)'
   dependsOn:
   - Stage1_SharedInfra
   - Stage2_AppUsers
   condition: and(in(dependencies.Stage1_SharedInfra.result, 'Succeeded', 'Skipped'), in(dependencies.Stage2_AppUsers.result, 'Succeeded', 'Skipped'), eq('${{ parameters.deployAKS }}', 'true'))
   variables:
-  - group: DevOps-aks
+  - template: ../AKS/configuration/shared-azure-devops-pipeline-vars.yml
   - template: ../AKS/configuration/developbranch-service-connections.yml
   - ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
     - template: ../AKS/configuration/mainbranch-service-connections.yml
+  - group: DevOps-aks
+  - ${{ if eq(parameters.deploySharedInfra, true) }}:
+    - name: STAGE1_HUB_VNET_EU
+      value: $[ stageDependencies.Stage1_SharedInfra.Apply_shared_infra.outputs['Apply_shared_infra.exportHub.HUB_VNET_ID_EUROPE'] ]
+    - name: STAGE1_HUB_VNET_US
+      value: $[ stageDependencies.Stage1_SharedInfra.Apply_shared_infra.outputs['Apply_shared_infra.exportHub.HUB_VNET_ID_US'] ]
+    - name: STAGE1_HUB_FW_IP_EU
+      value: $[ stageDependencies.Stage1_SharedInfra.Apply_shared_infra.outputs['Apply_shared_infra.exportHub.HUB_FIREWALL_IP_EUROPE'] ]
   - ${{ if eq(parameters.targetPlatformEnvironment, 'pro') }}:
     - name: STAGE_SERVICE_CONNECTION
       value: $(SERVICE_CONNECTION_NAME_PRO)
@@ -212,8 +288,20 @@ stages:
       serviceConnectionName: $(STAGE_SERVICE_CONNECTION)
       serviceConnectionTfstate: $(SERVICE_CONNECTION_NAME_TFSTATE)
       targetEnvironment: '${{ parameters.targetPlatformEnvironment }}'
-      planCommandOptions: '-refresh=false -var environment=${{ parameters.targetPlatformEnvironment }} -var gitbranch=$(GIT_BRANCH) -var-file="${{ parameters.targetPlatformEnvironment }}-$(GIT_BRANCH)branch.tfvars"'
+      planCommandOptions: '-var environment=${{ parameters.targetPlatformEnvironment }} -var gitbranch=$(GIT_BRANCH) -var-file="${{ parameters.targetPlatformEnvironment }}-$(GIT_BRANCH)branch.tfvars"'
       runTerraformTest: true
+      downloadSshKey: true
+      envVars:
+        TF_VAR_enable_hub_peering: '${{ parameters.enableHubSpokePeering }}'
+        TF_VAR_enable_forced_tunneling: '${{ parameters.enableForcedTunneling }}'
+        TF_VAR_enable_diagnostic_settings: '${{ parameters.enableDiagnosticSettings }}'
+        TF_VAR_enable_amba_alerts: '${{ parameters.enableAmbaAlerts }}'
+        TF_VAR_enable_finops_budgets: '${{ parameters.enableFinOpsBudgets }}'
+        TF_VAR_enable_resource_locks: '${{ parameters.enableResourceLocks }}'
+        ${{ if eq(parameters.deploySharedInfra, true) }}:
+          TF_VAR_hub_vnet_id_europe: '$(STAGE1_HUB_VNET_EU)'
+          TF_VAR_hub_vnet_id_us: '$(STAGE1_HUB_VNET_US)'
+          TF_VAR_hub_firewall_private_ip: '$(STAGE1_HUB_FW_IP_EU)'
 
 ################################################################################
 # STAGE 4: Day2-ops (Observability, Ingress-NGINX, Prometheus, Grafana)
@@ -223,10 +311,11 @@ stages:
   dependsOn: Stage3_AKS
   condition: and(in(dependencies.Stage3_AKS.result, 'Succeeded', 'Skipped'), eq('${{ parameters.deployDay2Ops }}', 'true'))
   variables:
-  - group: DevOps-aks
+  - template: ../Day2-ops/configuration/shared-azure-devops-pipeline-vars.yml
   - template: ../Day2-ops/configuration/developbranch-service-connections.yml
   - ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
     - template: ../Day2-ops/configuration/mainbranch-service-connections.yml
+  - group: DevOps-aks
   - ${{ if eq(parameters.targetPlatformEnvironment, 'pro') }}:
     - name: STAGE_SERVICE_CONNECTION
       value: $(SERVICE_CONNECTION_NAME_PRO)
@@ -243,23 +332,55 @@ stages:
       serviceConnectionName: $(STAGE_SERVICE_CONNECTION)
       serviceConnectionTfstate: $(SERVICE_CONNECTION_NAME_TFSTATE)
       targetEnvironment: '${{ parameters.targetPlatformEnvironment }}'
-      planCommandOptions: '-refresh=false -var environment=${{ parameters.targetPlatformEnvironment }} -var gitbranch=$(GIT_BRANCH) -var-file="${{ parameters.targetPlatformEnvironment }}-$(GIT_BRANCH)branch.tfvars"'
+      planCommandOptions: '-var environment=${{ parameters.targetPlatformEnvironment }} -var gitbranch=$(GIT_BRANCH) -var-file="${{ parameters.targetPlatformEnvironment }}-$(GIT_BRANCH)branch.tfvars"'
       runTerraformTest: false
+      downloadSshKey: true
+      envVars:
+        ${{ if and(eq(variables['Build.SourceBranchName'], 'main'), eq(parameters.targetPlatformEnvironment, 'pro')) }}:
+          TF_VAR_secret_aks_kube_config_host_europe: '$(aks-pro-kube-config-host)'
+          TF_VAR_secret_aks_kube_config_cluster_ca_certificate_europe: '$(aks-pro-kube-config-cluster-ca-certificate)'
+          TF_VAR_secret_aks_kube_config_host_unitedstates: '$(aks-pro-kube-config-host-usa)'
+          TF_VAR_secret_aks_kube_config_cluster_ca_certificate_unitedstates: '$(aks-pro-kube-config-cluster-ca-certificate-usa)'
+          TF_VAR_secret_azure_devops_sp: '$(sp-day2ops-Enterprise-pro)'
+        ${{ elseif eq(variables['Build.SourceBranchName'], 'main') }}:
+          TF_VAR_secret_aks_kube_config_host_europe: '$(aks-eng-kube-config-host)'
+          TF_VAR_secret_aks_kube_config_cluster_ca_certificate_europe: '$(aks-eng-kube-config-cluster-ca-certificate)'
+          TF_VAR_secret_aks_kube_config_host_unitedstates: '$(aks-eng-usa-kube-config-host)'
+          TF_VAR_secret_aks_kube_config_cluster_ca_certificate_unitedstates: '$(aks-eng-kube-config-cluster-ca-certificate-usa)'
+          TF_VAR_secret_azure_devops_sp: '$(sp-day2ops-Enterprise-dev)'
+        ${{ else }}:
+          TF_VAR_secret_aks_kube_config_host_europe: '$(aks-deng-kube-config-host)'
+          TF_VAR_secret_aks_kube_config_cluster_ca_certificate_europe: '$(aks-deng-kube-config-cluster-ca-certificate)'
+          TF_VAR_secret_aks_kube_config_host_unitedstates: '$(aks-deng-usa-kube-config-host)'
+          TF_VAR_secret_aks_kube_config_cluster_ca_certificate_unitedstates: '$(aks-deng-kube-config-cluster-ca-certificate-usa)'
+          TF_VAR_secret_azure_devops_sp: '$(sp-day2ops-Enterprise-devops)'
 
 ################################################################################
-# STAGE 5: App-Catalog (Service Registry, WAF v2 Policy, MongoDB Atlas)
+# STAGE 5: App-Catalog (WAF v2 DRS 2.1, Private Link, AMBA, Autoscale, MongoDB)
 ################################################################################
 - stage: Stage5_AppCatalog
-  displayName: '5. App-Catalog (WAF v2 DRS 2.1 & Catalog)'
+  displayName: '5. App-Catalog (WAF v2, Private Link, AMBA & Autoscale)'
   dependsOn:
   - Stage2_AppUsers
   - Stage4_Day2Ops
   condition: and(in(dependencies.Stage2_AppUsers.result, 'Succeeded', 'Skipped'), in(dependencies.Stage4_Day2Ops.result, 'Succeeded', 'Skipped'), eq('${{ parameters.deployAppCatalog }}', 'true'))
   variables:
-  - group: DevOps-aks
+  - template: ../App-Catalog/configuration/shared-azure-devops-pipeline-vars.yml
   - template: ../App-Catalog/configuration/developbranch-service-connections.yml
   - ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
     - template: ../App-Catalog/configuration/mainbranch-service-connections.yml
+  - group: DevOps-App-Catalog
+  - group: Wildcard-Certificates
+  - group: DevOps-aks
+  - ${{ if eq(parameters.deploySharedInfra, true) }}:
+    - name: STAGE1_HUB_VNET_EU
+      value: $[ stageDependencies.Stage1_SharedInfra.Apply_shared_infra.outputs['Apply_shared_infra.exportHub.HUB_VNET_ID_EUROPE'] ]
+    - name: STAGE1_HUB_VNET_US
+      value: $[ stageDependencies.Stage1_SharedInfra.Apply_shared_infra.outputs['Apply_shared_infra.exportHub.HUB_VNET_ID_US'] ]
+    - name: STAGE1_HUB_PDNS_EU
+      value: $[ stageDependencies.Stage1_SharedInfra.Apply_shared_infra.outputs['Apply_shared_infra.exportHub.HUB_PRIVATE_DNS_ZONE_IDS_EUROPE'] ]
+    - name: STAGE1_HUB_PDNS_US
+      value: $[ stageDependencies.Stage1_SharedInfra.Apply_shared_infra.outputs['Apply_shared_infra.exportHub.HUB_PRIVATE_DNS_ZONE_IDS_US'] ]
   - ${{ if eq(parameters.targetAppEnvironment, 'pro') }}:
     - name: STAGE_SERVICE_CONNECTION
       value: $(SERVICE_CONNECTION_NAME_PRO)
@@ -285,31 +406,70 @@ stages:
       serviceConnectionName: $(STAGE_SERVICE_CONNECTION)
       serviceConnectionTfstate: $(SERVICE_CONNECTION_NAME_TFSTATE)
       targetEnvironment: '${{ parameters.targetAppEnvironment }}'
-      planCommandOptions: '-refresh=false -var environment=${{ parameters.targetAppEnvironment }} -var gitbranch=$(GIT_BRANCH) -var-file="${{ parameters.targetAppEnvironment }}-$(GIT_BRANCH)branch.tfvars"'
+      planCommandOptions: '-var environment=${{ parameters.targetAppEnvironment }} -var gitbranch=$(GIT_BRANCH) -var-file="${{ parameters.targetAppEnvironment }}-$(GIT_BRANCH)branch.tfvars"'
       runTerraformTest: true
       envVars:
-        TF_VAR_secret_docker_registry_server_password: '$(docker-registry-server-password)'
-        TF_VAR_secret_app_analysis_config_key: '$(app-analysis-config-key)'
-        TF_VAR_secret_mongodb_atlas_public_key: '$(mongodb-atlas-public-key)'
-        TF_VAR_secret_mongodb_atlas_private_key: '$(mongodb-atlas-private-key)'
-        TF_VAR_secret_mongodb_atlas_dbadmin_password: '$(mongodb-atlas-dbadmin-password)'
-        TF_VAR_secret_mongodb_atlas_dbuser_password: '$(mongodb-atlas-dbuser-password)'
+        TF_VAR_enable_hub_peering: '${{ parameters.enableHubSpokePeering }}'
+        TF_VAR_enable_private_endpoints: '${{ parameters.enablePrivateEndpoints }}'
+        TF_VAR_enable_diagnostic_settings: '${{ parameters.enableDiagnosticSettings }}'
+        TF_VAR_enable_amba_alerts: '${{ parameters.enableAmbaAlerts }}'
+        TF_VAR_enable_finops_budgets: '${{ parameters.enableFinOpsBudgets }}'
+        TF_VAR_enable_service_plan_autoscale: '${{ parameters.enableServicePlanAutoscale }}'
+        TF_VAR_enable_app_service_zone_balancing: '${{ parameters.enableAppServiceZoneBalancing }}'
+        TF_VAR_enable_resource_locks: '${{ parameters.enableResourceLocks }}'
+        ${{ if eq(parameters.deploySharedInfra, true) }}:
+          TF_VAR_hub_vnet_id_europe: '$(STAGE1_HUB_VNET_EU)'
+          TF_VAR_hub_vnet_id_us: '$(STAGE1_HUB_VNET_US)'
+          TF_VAR_private_dns_zone_ids_europe: '$(STAGE1_HUB_PDNS_EU)'
+          TF_VAR_private_dns_zone_ids_us: '$(STAGE1_HUB_PDNS_US)'
+        TF_VAR_secret_docker_registry_server_password: '$(docker-registry-password-appanalysispro)'
+        TF_VAR_secret_app_analysis_config_key: '$(app-analysis-config-key-myclient-dev)'
+        TF_VAR_secret_mongodb_atlas_public_key: '$(mongodb-atlas-Enterprisedevtest-public-key)'
+        TF_VAR_secret_mongodb_atlas_private_key: '$(mongodb-atlas-Enterprisedevtest-private-key)'
+        TF_VAR_secret_mongodb_atlas_dbadmin_password: '$(mongodb-atlas-Enterprisedevtest-dbuser-password)'
+        TF_VAR_secret_mongodb_atlas_dbuser_password: '$(mongodb-atlas-Enterprisedevtest-dbuser-password)'
+        TF_VAR_secret_aks_kube_config_host_europe: '$(aks-eng-kube-config-host)'
+        TF_VAR_secret_aks_kube_config_client_certificate_europe: '$(aks-eng-kube-config-client-certificate)'
+        TF_VAR_secret_aks_kube_config_client_key_europe: '$(aks-eng-kube-config-client-key)'
+        TF_VAR_secret_aks_kube_config_cluster_ca_certificate_europe: '$(aks-eng-kube-config-cluster-ca-certificate)'
+        TF_VAR_secret_aks_kube_config_host_unitedstates: '$(aks-eng-usa-kube-config-host)'
+        TF_VAR_secret_aks_kube_config_client_certificate_unitedstates: '$(aks-eng-kube-config-client-certificate-usa)'
+        TF_VAR_secret_aks_kube_config_client_key_unitedstates: '$(aks-eng-kube-config-client-key-usa)'
+        TF_VAR_secret_aks_kube_config_cluster_ca_certificate_unitedstates: '$(aks-eng-kube-config-cluster-ca-certificate-usa)'
+        ${{ if and(eq(variables['Build.SourceBranchName'], 'main'), eq(parameters.targetAppEnvironment, 'pro')) }}:
+          TF_VAR_secret_appGatewayListenerSecure: '$(cert-wildcard-apps-enterprise-com)'
+        ${{ elseif eq(variables['Build.SourceBranchName'], 'main') }}:
+          TF_VAR_secret_appGatewayListenerSecure: '$(cert-wildcard-eng-enterprise-com)'
+        ${{ else }}:
+          TF_VAR_secret_appGatewayListenerSecure: '$(cert-wildcard-deng-enterprise-com)'
 
 ################################################################################
-# STAGE 6: App-Core (Core Workloads, WAF v2 DRS 2.1, Key Vault, Backup)
+# STAGE 6: App-Core (WAF v2 DRS 2.1, Private Link, AMBA, Autoscale, Entra CSA)
 ################################################################################
 - stage: Stage6_AppCore
-  displayName: '6. App-Core (Workloads, WAF v2 & Private Link)'
+  displayName: '6. App-Core (Workloads, WAF v2, AMBA, Autoscale & Entra CSA)'
   dependsOn:
   - Stage2_AppUsers
   - Stage4_Day2Ops
   - Stage5_AppCatalog
   condition: and(in(dependencies.Stage2_AppUsers.result, 'Succeeded', 'Skipped'), in(dependencies.Stage4_Day2Ops.result, 'Succeeded', 'Skipped'), in(dependencies.Stage5_AppCatalog.result, 'Succeeded', 'Skipped'), eq('${{ parameters.deployAppCore }}', 'true'))
   variables:
-  - group: DevOps-aks
+  - template: ../App-Core/configuration/shared-azure-devops-pipeline-vars.yml
   - template: ../App-Core/configuration/developbranch-service-connections.yml
   - ${{ if eq(variables['Build.SourceBranchName'], 'main') }}:
     - template: ../App-Core/configuration/mainbranch-service-connections.yml
+  - group: DevOps-appcore
+  - group: Wildcard-Certificates
+  - group: DevOps-aks
+  - ${{ if eq(parameters.deploySharedInfra, true) }}:
+    - name: STAGE1_HUB_VNET_EU
+      value: $[ stageDependencies.Stage1_SharedInfra.Apply_shared_infra.outputs['Apply_shared_infra.exportHub.HUB_VNET_ID_EUROPE'] ]
+    - name: STAGE1_HUB_VNET_US
+      value: $[ stageDependencies.Stage1_SharedInfra.Apply_shared_infra.outputs['Apply_shared_infra.exportHub.HUB_VNET_ID_US'] ]
+    - name: STAGE1_HUB_PDNS_EU
+      value: $[ stageDependencies.Stage1_SharedInfra.Apply_shared_infra.outputs['Apply_shared_infra.exportHub.HUB_PRIVATE_DNS_ZONE_IDS_EUROPE'] ]
+    - name: STAGE1_HUB_PDNS_US
+      value: $[ stageDependencies.Stage1_SharedInfra.Apply_shared_infra.outputs['Apply_shared_infra.exportHub.HUB_PRIVATE_DNS_ZONE_IDS_US'] ]
   - ${{ if eq(parameters.targetAppEnvironment, 'pro') }}:
     - name: STAGE_SERVICE_CONNECTION
       value: $(SERVICE_CONNECTION_NAME_PRO)
@@ -335,13 +495,58 @@ stages:
       serviceConnectionName: $(STAGE_SERVICE_CONNECTION)
       serviceConnectionTfstate: $(SERVICE_CONNECTION_NAME_TFSTATE)
       targetEnvironment: '${{ parameters.targetAppEnvironment }}'
-      planCommandOptions: '-refresh=false -var environment=${{ parameters.targetAppEnvironment }} -var gitbranch=$(GIT_BRANCH) -var-file="${{ parameters.targetAppEnvironment }}-$(GIT_BRANCH)branch.tfvars"'
+      planCommandOptions: '-var environment=${{ parameters.targetAppEnvironment }} -var gitbranch=$(GIT_BRANCH) -var-file="${{ parameters.targetAppEnvironment }}-$(GIT_BRANCH)branch.tfvars"'
       runTerraformTest: true
+      runEntraCsaPostApply: ${{ parameters.runEntraCustomSecurityAttributes }}
       envVars:
-        TF_VAR_secret_docker_registry_server_password: '$(docker-registry-server-password)'
-        TF_VAR_secret_mongodb_atlas_public_key: '$(mongodb-atlas-public-key)'
-        TF_VAR_secret_mongodb_atlas_private_key: '$(mongodb-atlas-private-key)'
-        TF_VAR_secret_mongodb_atlas_dbadmin_password: '$(mongodb-atlas-dbadmin-password)'
-        TF_VAR_secret_mongodb_atlas_dbuser_password: '$(mongodb-atlas-dbuser-password)'
-        TF_VAR_secret_applink_azure_devops_endpoint_pat: '$(applink-azure-devops-endpoint-pat)'
+        TF_VAR_enable_hub_peering: '${{ parameters.enableHubSpokePeering }}'
+        TF_VAR_enable_private_endpoints: '${{ parameters.enablePrivateEndpoints }}'
+        TF_VAR_enable_diagnostic_settings: '${{ parameters.enableDiagnosticSettings }}'
+        TF_VAR_enable_amba_alerts: '${{ parameters.enableAmbaAlerts }}'
+        TF_VAR_enable_finops_budgets: '${{ parameters.enableFinOpsBudgets }}'
+        TF_VAR_enable_service_plan_autoscale: '${{ parameters.enableServicePlanAutoscale }}'
+        TF_VAR_enable_app_service_zone_balancing: '${{ parameters.enableAppServiceZoneBalancing }}'
+        TF_VAR_enable_resource_locks: '${{ parameters.enableResourceLocks }}'
+        ${{ if eq(parameters.deploySharedInfra, true) }}:
+          TF_VAR_hub_vnet_id_europe: '$(STAGE1_HUB_VNET_EU)'
+          TF_VAR_hub_vnet_id_us: '$(STAGE1_HUB_VNET_US)'
+          TF_VAR_private_dns_zone_ids_europe: '$(STAGE1_HUB_PDNS_EU)'
+          TF_VAR_private_dns_zone_ids_us: '$(STAGE1_HUB_PDNS_US)'
+        TF_VAR_secret_applink_azure_devops_endpoint_pat: '$(appcore-backend-applink-download-key)'
         TF_VAR_secret_applink_cloud_email_apikey: '$(applink-cloud-email-apikey)'
+        ${{ if and(eq(variables['Build.SourceBranchName'], 'main'), eq(parameters.targetAppEnvironment, 'pro')) }}:
+          TF_VAR_secret_docker_registry_server_password: '$(docker-registry-password-appcorepro)'
+          TF_VAR_secret_mongodb_atlas_public_key: '$(mongodb-atlas-Enterprise-public-key)'
+          TF_VAR_secret_mongodb_atlas_private_key: '$(mongodb-atlas-Enterprise-private-key)'
+          TF_VAR_secret_mongodb_atlas_dbadmin_password: '$(mongodb-atlas-Enterprise-dbadmin-password)'
+          TF_VAR_secret_mongodb_atlas_dbuser_password: '$(mongodb-atlas-Enterprise-dbuser-password)'
+          TF_VAR_secret_aks_kube_config_host_europe: '$(aks-pro-kube-config-host)'
+          TF_VAR_secret_aks_kube_config_cluster_ca_certificate_europe: '$(aks-pro-kube-config-cluster-ca-certificate)'
+          TF_VAR_secret_aks_kube_config_host_unitedstates: '$(aks-pro-kube-config-host-usa)'
+          TF_VAR_secret_aks_kube_config_cluster_ca_certificate_unitedstates: '$(aks-pro-kube-config-cluster-ca-certificate-usa)'
+          TF_VAR_secret_azure_devops_sp: '$(sp-appcore-Enterprise-pro)'
+          TF_VAR_secret_appGatewayListenerSecure: '$(cert-wildcard-apps-enterprise-com)'
+        ${{ elseif eq(variables['Build.SourceBranchName'], 'main') }}:
+          TF_VAR_secret_docker_registry_server_password: '$(docker-registry-password-appcoredev)'
+          TF_VAR_secret_mongodb_atlas_public_key: '$(mongodb-atlas-Enterprisedevtest-public-key)'
+          TF_VAR_secret_mongodb_atlas_private_key: '$(mongodb-atlas-Enterprisedevtest-private-key)'
+          TF_VAR_secret_mongodb_atlas_dbadmin_password: '$(mongodb-atlas-Enterprisedevtest-dbadmin-password)'
+          TF_VAR_secret_mongodb_atlas_dbuser_password: '$(mongodb-atlas-Enterprisedevtest-dbuser-password)'
+          TF_VAR_secret_aks_kube_config_host_europe: '$(aks-eng-kube-config-host)'
+          TF_VAR_secret_aks_kube_config_cluster_ca_certificate_europe: '$(aks-eng-kube-config-cluster-ca-certificate)'
+          TF_VAR_secret_aks_kube_config_host_unitedstates: '$(aks-eng-kube-config-host)'
+          TF_VAR_secret_aks_kube_config_cluster_ca_certificate_unitedstates: '$(aks-eng-kube-config-cluster-ca-certificate-usa)'
+          TF_VAR_secret_azure_devops_sp: '$(sp-appcore-Enterprise-dev)'
+          TF_VAR_secret_appGatewayListenerSecure: '$(cert-wildcard-eng-enterprise-com)'
+        ${{ else }}:
+          TF_VAR_secret_docker_registry_server_password: '$(docker-registry-password-appcoredev)'
+          TF_VAR_secret_mongodb_atlas_public_key: '$(mongodb-atlas-Enterprisedevtest-public-key)'
+          TF_VAR_secret_mongodb_atlas_private_key: '$(mongodb-atlas-Enterprisedevtest-private-key)'
+          TF_VAR_secret_mongodb_atlas_dbadmin_password: '$(mongodb-atlas-Enterprisedevtest-dbadmin-password)'
+          TF_VAR_secret_mongodb_atlas_dbuser_password: '$(mongodb-atlas-Enterprisedevtest-dbuser-password)'
+          TF_VAR_secret_aks_kube_config_host_europe: '$(aks-deng-kube-config-host)'
+          TF_VAR_secret_aks_kube_config_cluster_ca_certificate_europe: '$(aks-deng-kube-config-cluster-ca-certificate)'
+          TF_VAR_secret_aks_kube_config_host_unitedstates: '$(aks-deng-kube-config-host)'
+          TF_VAR_secret_aks_kube_config_cluster_ca_certificate_unitedstates: '$(aks-deng-kube-config-cluster-ca-certificate-usa)'
+          TF_VAR_secret_azure_devops_sp: '$(sp-appcore-Enterprise-devops)'
+          TF_VAR_secret_appGatewayListenerSecure: '$(cert-wildcard-deng-enterprise-com)'
