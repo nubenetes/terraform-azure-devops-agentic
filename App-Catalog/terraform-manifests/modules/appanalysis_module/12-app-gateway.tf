@@ -58,7 +58,7 @@ resource "azurerm_application_gateway" "App-Catalog_agw" {
   }
   backend_address_pool {
     name  = var.backend_address_pool_name
-    fqdns = ["app-omni-${var.Enterprise_product}-${each.value}-${local.gitbranch}${var.location_code}${var.environment}.azurewebsites.net"]
+    fqdns = [azurerm_linux_web_app.App-Catalog[each.key].default_hostname]
   }
   backend_http_settings {
     name                                = var.backend_http_settings_name

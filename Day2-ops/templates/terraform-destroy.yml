@@ -79,11 +79,12 @@ jobs:
               -var environment=${{ parameters.environment }}
               -var gitbranch=$(GIT_BRANCH)
               -var ssh_public_key=$(sshkey.secureFilePath)
-              -var secret_aks_kube_config_host_europe=$(aks-deng-kube-config-host)
-              -var secret_aks_kube_config_cluster_ca_certificate_europe=$(aks-deng-kube-config-cluster-ca-certificate)
-              -var secret_aks_kube_config_host_unitedstates=$(aks-deng-usa-kube-config-host)
-              -var secret_aks_kube_config_cluster_ca_certificate_unitedstates=$(aks-deng-kube-config-cluster-ca-certificate-usa)
-              -var secret_azure_devops_sp=$(sp-day2ops-Enterprise-devops)
+          env:
+            TF_VAR_secret_aks_kube_config_host_europe: '$(aks-deng-kube-config-host)'
+            TF_VAR_secret_aks_kube_config_cluster_ca_certificate_europe: '$(aks-deng-kube-config-cluster-ca-certificate)'
+            TF_VAR_secret_aks_kube_config_host_unitedstates: '$(aks-deng-usa-kube-config-host)'
+            TF_VAR_secret_aks_kube_config_cluster_ca_certificate_unitedstates: '$(aks-deng-kube-config-cluster-ca-certificate-usa)'
+            TF_VAR_secret_azure_devops_sp: '$(sp-day2ops-Enterprise-devops)'
         - task: TerraformTaskV4@4
           condition: and(eq(variables['TERRAFORM_ENV'], 'eng'),eq(variables['Build.SourceBranchName'],'main'))
           displayName: Terraform Destroy Main ENG (Enterprise DevTest Subscr)
@@ -96,11 +97,12 @@ jobs:
               -var environment=${{ parameters.environment }}
               -var gitbranch=$(GIT_BRANCH)
               -var ssh_public_key=$(sshkey.secureFilePath)
-              -var secret_aks_kube_config_host_europe=$(aks-eng-kube-config-host)
-              -var secret_aks_kube_config_cluster_ca_certificate_europe=$(aks-eng-kube-config-cluster-ca-certificate)
-              -var secret_aks_kube_config_host_unitedstates=$(aks-eng-usa-kube-config-host)
-              -var secret_aks_kube_config_cluster_ca_certificate_unitedstates=$(aks-eng-kube-config-cluster-ca-certificate-usa)
-              -var secret_azure_devops_sp=$(sp-day2ops-Enterprise-dev)
+          env:
+            TF_VAR_secret_aks_kube_config_host_europe: '$(aks-eng-kube-config-host)'
+            TF_VAR_secret_aks_kube_config_cluster_ca_certificate_europe: '$(aks-eng-kube-config-cluster-ca-certificate)'
+            TF_VAR_secret_aks_kube_config_host_unitedstates: '$(aks-eng-usa-kube-config-host)'
+            TF_VAR_secret_aks_kube_config_cluster_ca_certificate_unitedstates: '$(aks-eng-kube-config-cluster-ca-certificate-usa)'
+            TF_VAR_secret_azure_devops_sp: '$(sp-day2ops-Enterprise-dev)'
         - task: TerraformTaskV4@4
           displayName: Terraform Destroy Main PRO (Enterprise Production Subscr)
           condition: and(eq(variables['TERRAFORM_ENV'], 'pro'),eq(variables['Build.SourceBranchName'],'main'))
@@ -113,8 +115,9 @@ jobs:
               -var environment=${{ parameters.environment }}
               -var gitbranch=$(GIT_BRANCH)
               -var ssh_public_key=$(sshkey.secureFilePath)
-              -var secret_aks_kube_config_host_europe=$(aks-pro-kube-config-host)
-              -var secret_aks_kube_config_cluster_ca_certificate_europe=$(aks-pro-kube-config-cluster-ca-certificate)
-              -var secret_aks_kube_config_host_unitedstates=$(aks-pro-usa-kube-config-host)
-              -var secret_aks_kube_config_cluster_ca_certificate_unitedstates=$(aks-pro-kube-config-cluster-ca-certificate-usa)
-              -var secret_azure_devops_sp=$(sp-day2ops-Enterprise-pro)
+          env:
+            TF_VAR_secret_aks_kube_config_host_europe: '$(aks-pro-kube-config-host)'
+            TF_VAR_secret_aks_kube_config_cluster_ca_certificate_europe: '$(aks-pro-kube-config-cluster-ca-certificate)'
+            TF_VAR_secret_aks_kube_config_host_unitedstates: '$(aks-pro-usa-kube-config-host)'
+            TF_VAR_secret_aks_kube_config_cluster_ca_certificate_unitedstates: '$(aks-pro-kube-config-cluster-ca-certificate-usa)'
+            TF_VAR_secret_azure_devops_sp: '$(sp-day2ops-Enterprise-pro)'

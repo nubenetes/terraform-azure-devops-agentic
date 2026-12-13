@@ -102,7 +102,7 @@ In AzureRM v4.0, automatic registration of all Azure Resource Providers is disab
 | `azurerm_security_center_contact` | Implicit singleton | Explicit `name = "default"` required in v4.0 | `Shared-Infra` |
 
 ### 3.3 Defender for Cloud: Retiring azurerm_security_center_auto_provisioning
- Microsoft Azure deprecated the legacy Log Analytics agent auto-provisioning API, and `azurerm_security_center_auto_provisioning` was removed in AzureRM v4.0. Rather than breaking existing state files, [`Shared-Infra`](../Shared-Infra/terraform-manifests/modules/shared_module/05-azure-defender.tf) uses a declarative `removed` block:
+ Microsoft Azure deprecated the legacy Log Analytics agent auto-provisioning API, and `azurerm_security_center_auto_provisioning` was removed in AzureRM v4.0. Rather than breaking existing state files, [`Shared-Infra`](../Shared-Infra/terraform-manifests/modules/sharedinfra_microsoft_defender_cloud/05-microsoft-defender.tf) uses a declarative `removed` block:
 ```hcl
 removed {
   from = azurerm_security_center_auto_provisioning.auto-provisioning
@@ -153,7 +153,7 @@ resource "azuread_application_pre_authorized" "pre_auth" {
 | `hashicorp/random` | `~> 3.5.1` | `~> 3.6.2` | Stability and UUID generation for Entra ID app roles and OAuth2 scopes. |
 
 ### 5.2 Kubernetes Exec Plugin v1 and Kubelogin Modernization
-Kubernetes 1.24+ removed the legacy `client.authentication.k8s.io/v1beta1` API version, and modern `kubelogin` releases removed the deprecated `--environment AzurePublicCloud` flag. Both [`AKS`](../AKS/terraform-manifests/01-main.tf) and [`Day2-ops`](../Day2-ops/terraform-manifests/01-main.tf) provider `exec` blocks have been modernized to `client.authentication.k8s.io/v1`:
+Kubernetes 1.24+ removed the legacy `client.authentication.k8s.io/v1beta1` API version, and modern `kubelogin` releases removed the deprecated `--environment AzurePublicCloud` flag. Both [`App-Core`](../App-Core/terraform-manifests/providers.tf) and [`Day2-ops`](../Day2-ops/terraform-manifests/providers.tf) provider `exec` blocks have been modernized to `client.authentication.k8s.io/v1`:
 ```hcl
 exec {
   api_version = "client.authentication.k8s.io/v1"

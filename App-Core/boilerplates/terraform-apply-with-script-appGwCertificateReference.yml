@@ -53,13 +53,14 @@ jobs:
               -var client_name=${{ parameters.client_name }}
               -var-file="$(FOLDER_WITH_TERRAFORM_FILES_AFTER_VALIDATION_STAGE)/${{ parameters.environment }}.tfvars"
               -out $(FOLDER_WITH_TERRAFORM_FILES_AFTER_VALIDATION_STAGE)/${{ parameters.environment }}-$(Build.BuildId).out
-              -var secret_appGatewayListenerSecure=$(appGatewayListenerSecure-appanalysis-${{ parameters.client_name }}-${{ parameters.environment }})
-              -var secret_k8s_cluster_certificate=$(k8s-cluster-cert-appanalysis-myclient-2-${{ parameters.environment }})
-              -var secret_k8s_user_client_certificate=$(k8s-user-cert-appanalysis-myclient-2-${{ parameters.environment }})
-              -var secret_k8s_user_client_key=$(k8s-user-key-appanalysis-myclient-2-${{ parameters.environment }})
-              -var secret_k8s_user_token=$(k8s-user-token-appanalysis-myclient-2-${{ parameters.environment }})
-              -var secret_docker_registry_server_password='$(docker-registry-password-1)'
-              -var secret_appcore_config_key=$(appanalysis-config-key-myclient-2-${{ parameters.environment }})
+          env:
+            TF_VAR_secret_appGatewayListenerSecure: '$(appGatewayListenerSecure-appanalysis-${{ parameters.client_name }}-${{ parameters.environment }})'
+            TF_VAR_secret_k8s_cluster_certificate: '$(k8s-cluster-cert-appanalysis-myclient-2-${{ parameters.environment }})'
+            TF_VAR_secret_k8s_user_client_certificate: '$(k8s-user-cert-appanalysis-myclient-2-${{ parameters.environment }})'
+            TF_VAR_secret_k8s_user_client_key: '$(k8s-user-key-appanalysis-myclient-2-${{ parameters.environment }})'
+            TF_VAR_secret_k8s_user_token: '$(k8s-user-token-appanalysis-myclient-2-${{ parameters.environment }})'
+            TF_VAR_secret_docker_registry_server_password: '$(docker-registry-password-1)'
+            TF_VAR_secret_appcore_config_key: '$(appanalysis-config-key-myclient-2-${{ parameters.environment }})'
         - task: TerraformTaskV4@4
           displayName: Terraform apply
           inputs:

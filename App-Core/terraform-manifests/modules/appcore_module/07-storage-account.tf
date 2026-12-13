@@ -40,7 +40,7 @@ resource "azurerm_storage_account" "appcore" {
   ]
 }
 resource "azurerm_storage_container" "appcore" {
-  name               = "co-${var.Enterprise_product}-${local.instance_environment}"
+  name               = lower("co-${var.Enterprise_product}-${local.instance_environment}")
   storage_account_id = azurerm_storage_account.appcore.id
   #container_access_type = "private"
   container_access_type = "blob"

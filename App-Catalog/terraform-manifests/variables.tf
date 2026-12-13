@@ -166,7 +166,7 @@ variable "dns_location_code_unitedstates" {
 variable "Enterprise_product" {
   description = "This variable defines the product"
   type        = string
-  default     = "App-Catalog" # Alternatives: qd, dis, appanalysis, etc
+  default     = "catalog" # Alternatives: qd, dis, appanalysis, etc
 }
 
 #################################
