@@ -54,3 +54,9 @@ variable "azure_subscription_landing_zone_eng" {
 variable "azure_subscription_landing_zone_pro" {
   type = string
 }
+
+variable "azure_subscription_landing_zone_ai" {
+  description = "Azure Subscription ID for AI and Data Workload Landing Zone"
+  type        = string
+  default     = "00000000-0000-0000-0000-000000000000"
+}

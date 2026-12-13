@@ -840,6 +840,61 @@ variable "enable_app_service_zone_balancing" {
   default = false
 }
 
+variable "enable_diagnostic_settings" {
+  type    = bool
+  default = true
+}
+
+variable "enable_amba_alerts" {
+  type    = bool
+  default = true
+}
+
+variable "enable_finops_budgets" {
+  type    = bool
+  default = true
+}
+
+variable "monthly_budget_amount" {
+  type    = number
+  default = 3000
+}
+
+variable "budget_start_date" {
+  type    = string
+  default = "2026-01-01T00:00:00Z"
+}
+
+variable "alert_emails" {
+  type    = list(string)
+  default = ["cloud-admin@example.com"]
+}
+
+variable "enable_service_plan_autoscale" {
+  type    = bool
+  default = true
+}
+
+variable "service_plan_max_workers" {
+  type    = number
+  default = 10
+}
+
+variable "agw_min_capacity" {
+  type    = number
+  default = -1
+}
+
+variable "agw_max_capacity" {
+  type    = number
+  default = 10
+}
+
+variable "enable_resource_locks" {
+  type    = bool
+  default = false
+}
+
 # variable "backup_policy_retention_yearly" {
 #   description = "Azure Backup Policy Retention Yearly"
 #   type        = number

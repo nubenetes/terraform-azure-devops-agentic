@@ -32,6 +32,12 @@ variable "azure_subscription_landing_zone_pro" {
   default     = "00000000-0000-0000-0000-000000000000"
 }
 
+variable "azure_subscription_landing_zone_ai" {
+  description = "Azure Subscription ID for AI and Data Workload Landing Zone (CAF Dec 2026)"
+  type        = string
+  default     = "00000000-0000-0000-0000-000000000000"
+}
+
 variable "aad_tenant_id" {
   description = "Microsoft Entra ID Tenant ID used as default Management Group Tenant Root anchor"
   type        = string

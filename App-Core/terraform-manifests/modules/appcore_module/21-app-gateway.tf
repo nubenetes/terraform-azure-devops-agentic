@@ -139,8 +139,8 @@ resource "azurerm_application_gateway" "appcore_agw" {
   #   # The Secret ID of (base-64 encoded unencrypted pfx) Secret or Certificate object stored in Azure KeyVault. You need to enable soft delete for the Key Vault to use this feature.
   # }
   autoscale_configuration {
-    max_capacity = 10
-    min_capacity = 0
+    max_capacity = var.agw_max_capacity
+    min_capacity = local.effective_agw_min_capacity
   }
   gateway_ip_configuration {
     name      = var.gateway_ip_configuration_name

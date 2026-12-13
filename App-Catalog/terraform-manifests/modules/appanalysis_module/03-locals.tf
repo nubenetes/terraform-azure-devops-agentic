@@ -1,12 +1,16 @@
 # Since these variables are re-used - a locals block makes this more maintainable
 locals {
   tags = {
-    Project     = "GitOps Azure DevOps Terraform"
-    Product     = "${var.Enterprise_product}" #"appanalysis"
-    Environment = "${var.environment}"
-    Department  = "R&D"
-    Team        = "System Architecture and Cloud Operations"
-    CostCentre  = "C1234" # Example
+    Project             = "GitOps Azure DevOps Terraform"
+    Product             = "${var.Enterprise_product}" #"appanalysis"
+    Environment         = "${var.environment}"
+    Department          = "R&D"
+    Team                = "System Architecture and Cloud Operations"
+    CostCentre          = "C1234" # Example
+    WorkloadName        = "App-Catalog-Tenant-Workload"
+    BusinessCriticality = var.environment == "pro" ? "MissionCritical" : "DevTest"
+    DataClassification  = "Confidential"
+    OpsCommitment       = "WorkloadTeam"
   }
   gitbranch                    = (var.gitbranch != "main") ? "d" : "" # d = develop branch , "" = main branch
   location                     = lower("${var.location}")
@@ -33,4 +37,6 @@ locals {
   list_of_login_pages           = tolist([for e in var.client_names : "https://${e}-${var.dns_prefix}${local.gitbranch}${local.env_generator}.${local.dns_zone}/login"])
   k8s_namespace_name            = "appanalysis${local.gitbranch}${var.location_code}${local.env_generator}"
   effective_kv_purge_protection = var.environment == "pro" ? true : var.vault_purge_protection_enabled
+  effective_agw_min_capacity    = var.agw_min_capacity >= 0 ? var.agw_min_capacity : (var.environment == "pro" ? 2 : 0)
+  effective_plan_min_workers    = (var.environment == "pro" && var.enable_app_service_zone_balancing) ? 3 : 1
 }

@@ -66,3 +66,57 @@ resource "azurerm_management_group_policy_assignment" "kv_purge_protection" {
   policy_definition_id = "/providers/Microsoft.Authorization/policyDefinitions/0b60c0b2-2dc2-4e1c-b5c9-abbed971de53"
   enforce              = false
 }
+
+resource "azurerm_management_group_policy_assignment" "require_cost_tag_rg" {
+  count                = var.enable_mg_policy_assignments ? 1 : 0
+  name                 = "caf-req-rg-cost-tag"
+  display_name         = "CAF Require CostCentre Tag on Resource Groups"
+  description          = "Enforces mandatory CostCentre FinOps attribution tag on Workload Landing Zone resource groups."
+  management_group_id  = azurerm_management_group.landing_zones.id
+  policy_definition_id = "/providers/Microsoft.Authorization/policyDefinitions/96670d01-0a4d-4649-9c89-2d3abc0a5025"
+  enforce              = true
+  parameters = jsonencode({
+    tagName = {
+      value = "CostCentre"
+    }
+  })
+}
+
+resource "azurerm_management_group_policy_assignment" "inherit_cost_tag" {
+  count                = var.enable_mg_policy_assignments ? 1 : 0
+  name                 = "caf-inh-cost-tag"
+  display_name         = "CAF Inherit CostCentre Tag from Resource Group"
+  description          = "Automatically propagates the CostCentre FinOps tag from parent resource groups to child resources."
+  management_group_id  = azurerm_management_group.landing_zones.id
+  policy_definition_id = "/providers/Microsoft.Authorization/policyDefinitions/ea3f2387-9b95-492a-a190-fcdc54f7b070"
+  location             = var.location
+  enforce              = true
+  identity {
+    type = "SystemAssigned"
+  }
+  parameters = jsonencode({
+    tagName = {
+      value = "CostCentre"
+    }
+  })
+}
+
+resource "azurerm_management_group_policy_assignment" "corp_deny_nic_public_ip" {
+  count                = var.enable_mg_policy_assignments ? 1 : 0
+  name                 = "caf-corp-no-pip"
+  display_name         = "CAF Deny Public IP on Corp NICs"
+  description          = "Prevents direct Public IP attachment on network interfaces inside Corp Private Hub-Spoke Landing Zones."
+  management_group_id  = azurerm_management_group.lz_corp.id
+  policy_definition_id = "/providers/Microsoft.Authorization/policyDefinitions/83a86a26-fd1f-447c-b59d-e51f44264114"
+  enforce              = true
+}
+
+resource "azurerm_management_group_policy_assignment" "corp_audit_storage_public_access" {
+  count                = var.enable_mg_policy_assignments ? 1 : 0
+  name                 = "caf-corp-sa-nopub"
+  display_name         = "CAF Audit Storage Public Network Access in Corp"
+  description          = "Audits storage accounts inside Corp Workload Landing Zones to disable public network access in favor of Private Link."
+  management_group_id  = azurerm_management_group.lz_corp.id
+  policy_definition_id = "/providers/Microsoft.Authorization/policyDefinitions/b2982f36-99f2-4db5-8eff-283140c09693"
+  enforce              = false
+}

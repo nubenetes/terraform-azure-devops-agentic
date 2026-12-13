@@ -17,16 +17,18 @@ module "caf_enterprise_scale" {
   azure_subscription_identity         = var.azure_subscription_identity
   azure_subscription_landing_zone_eng = var.azure_subscription_landing_zone_eng
   azure_subscription_landing_zone_pro = var.azure_subscription_landing_zone_pro
+  azure_subscription_landing_zone_ai  = var.azure_subscription_landing_zone_ai
 }
 
 check "caf_hierarchy_integrity" {
   assert {
     condition = (
-      length(module.caf_enterprise_scale.management_group_names) >= 9 &&
+      length(module.caf_enterprise_scale.management_group_names) == 11 &&
       contains(keys(module.caf_enterprise_scale.management_group_names), "root") &&
       contains(keys(module.caf_enterprise_scale.management_group_names), "platform") &&
-      contains(keys(module.caf_enterprise_scale.management_group_names), "landing_zones")
+      contains(keys(module.caf_enterprise_scale.management_group_names), "landing_zones") &&
+      contains(keys(module.caf_enterprise_scale.management_group_names), "lz_ai")
     )
-    error_message = "CAF Enterprise-Scale Management Group hierarchy must expose root, platform, and landing_zones tiers."
+    error_message = "CAF Dec 2026 Enterprise-Scale hierarchy must expose all 11 tiers including root, platform, landing_zones, and lz_ai."
   }
 }

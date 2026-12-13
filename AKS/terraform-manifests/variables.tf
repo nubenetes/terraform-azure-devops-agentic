@@ -401,3 +401,33 @@ variable "purge_soft_delete_on_destroy" {
   type        = bool
   default     = false
 }
+
+variable "enable_diagnostic_settings" {
+  description = "Attach Azure Monitor Diagnostic Settings to the AKS control plane"
+  type        = bool
+  default     = true
+}
+
+variable "enable_amba_alerts" {
+  description = "Provision Azure Monitor Baseline Alerts (AMBA) for AKS CPU and memory"
+  type        = bool
+  default     = true
+}
+
+variable "enable_finops_budgets" {
+  description = "Provision FinOps resource group consumption budget alerts for AKS"
+  type        = bool
+  default     = true
+}
+
+variable "monthly_budget_amount" {
+  description = "Monthly AKS Resource Group FinOps budget threshold in billing currency"
+  type        = number
+  default     = 2500
+}
+
+variable "enable_resource_locks" {
+  description = "Enable CanNotDelete lock on Production AKS Log Analytics Workspace"
+  type        = bool
+  default     = false
+}

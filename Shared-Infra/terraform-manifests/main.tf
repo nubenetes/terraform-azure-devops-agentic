@@ -60,6 +60,9 @@ module "sharedinfra_microsoft_defender_cloud" {
   gitbranch             = var.gitbranch
   environment           = var.environment # 'eng' or 'pro'
   defender_pricing_tier = var.defender_pricing_tier
+  enable_finops_budgets = var.enable_finops_budgets
+  monthly_budget_amount = var.monthly_budget_amount
+  enable_amba_alerts    = var.enable_amba_alerts
 }
 
 module "hub_network_europe" {
@@ -68,18 +71,21 @@ module "hub_network_europe" {
   providers = {
     azurerm = azurerm.europe
   }
-  location                 = var.location_europe
-  location_code            = var.location_code_europe
-  rg_prefix                = var.rg_prefix
-  environment              = var.environment
-  gitbranch                = var.gitbranch
-  Enterprise_product       = "${var.Enterprise_product}-hub"
-  hub_vnet_cidr            = var.hub_vnet_cidr_europe
-  availability_zones       = var.availability_zones
-  enable_nat_gateway       = var.enable_nat_gateway
-  enable_azure_firewall    = var.enable_azure_firewall
-  firewall_sku_tier        = var.firewall_sku_tier
-  enable_private_dns_zones = var.enable_private_dns_zones
+  location                   = var.location_europe
+  location_code              = var.location_code_europe
+  rg_prefix                  = var.rg_prefix
+  environment                = var.environment
+  gitbranch                  = var.gitbranch
+  Enterprise_product         = "${var.Enterprise_product}-hub"
+  hub_vnet_cidr              = var.hub_vnet_cidr_europe
+  availability_zones         = var.availability_zones
+  enable_nat_gateway         = var.enable_nat_gateway
+  enable_azure_firewall      = var.enable_azure_firewall
+  firewall_sku_tier          = var.firewall_sku_tier
+  enable_private_dns_zones   = var.enable_private_dns_zones
+  log_analytics_workspace_id = module.sharedinfra_microsoft_defender_cloud.log_analytics_workspace_id
+  enable_diagnostic_settings = var.enable_diagnostic_settings
+  enable_resource_locks      = var.enable_resource_locks
 }
 
 module "hub_network_us" {
@@ -88,18 +94,20 @@ module "hub_network_us" {
   providers = {
     azurerm = azurerm.us
   }
-  location                 = var.location_unitedstates
-  location_code            = var.location_code_unitedstates
-  rg_prefix                = var.rg_prefix
-  environment              = var.environment
-  gitbranch                = var.gitbranch
-  Enterprise_product       = "${var.Enterprise_product}-hub"
-  hub_vnet_cidr            = var.hub_vnet_cidr_unitedstates
-  availability_zones       = var.availability_zones
-  enable_nat_gateway       = var.enable_nat_gateway
-  enable_azure_firewall    = var.enable_azure_firewall
-  firewall_sku_tier        = var.firewall_sku_tier
-  enable_private_dns_zones = var.enable_private_dns_zones
+  location                   = var.location_unitedstates
+  location_code              = var.location_code_unitedstates
+  rg_prefix                  = var.rg_prefix
+  environment                = var.environment
+  gitbranch                  = var.gitbranch
+  Enterprise_product         = "${var.Enterprise_product}-hub"
+  hub_vnet_cidr              = var.hub_vnet_cidr_unitedstates
+  availability_zones         = var.availability_zones
+  enable_nat_gateway         = var.enable_nat_gateway
+  enable_azure_firewall      = var.enable_azure_firewall
+  firewall_sku_tier          = var.firewall_sku_tier
+  enable_private_dns_zones   = var.enable_private_dns_zones
+  enable_diagnostic_settings = false
+  enable_resource_locks      = var.enable_resource_locks
 }
 
 check "dns_zone_delegation_health" {

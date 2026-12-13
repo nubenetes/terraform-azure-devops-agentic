@@ -8,12 +8,16 @@
 
 locals {
   tags = {
-    Project     = "GitOps Azure DevOps Terraform"
-    Product     = "${var.Enterprise_product}"
-    Environment = "${local.gitbranch}${var.environment}"
-    Department  = "R&D"
-    Team        = "System Architecture and Cloud Operations"
-    CostCentre  = "C1234" # Example
+    Project             = "GitOps Azure DevOps Terraform"
+    Product             = "${var.Enterprise_product}"
+    Environment         = "${local.gitbranch}${var.environment}"
+    Department          = "R&D"
+    Team                = "System Architecture and Cloud Operations"
+    CostCentre          = "C1234" # Example
+    WorkloadName        = "App-Core-SaaS-Control-Plane"
+    BusinessCriticality = var.environment == "pro" ? "MissionCritical" : "DevTest"
+    DataClassification  = "Confidential"
+    OpsCommitment       = "WorkloadTeam"
   }
   gitbranch                    = (var.gitbranch != "main") ? "d" : "" # d = develop branch , "" = main branch
   location                     = lower("${var.location}")
@@ -106,4 +110,6 @@ locals {
   list_redirect_uris_debug_appcore_front_spa_nedev = (local.instance_environment == "nedev") ? ["http://localhost:4201/login"] : []
   # Requested by Development Team to allow local debugging when connecting their appcore frontend code running on their laptops to App-Core NEDEV running on Azure
   effective_kv_purge_protection = var.environment == "pro" ? true : var.vault_purge_protection_enabled
+  effective_agw_min_capacity    = var.agw_min_capacity >= 0 ? var.agw_min_capacity : (var.environment == "pro" ? 2 : 0)
+  effective_plan_min_workers    = (var.environment == "pro" && var.enable_app_service_zone_balancing) ? 3 : 1
 }

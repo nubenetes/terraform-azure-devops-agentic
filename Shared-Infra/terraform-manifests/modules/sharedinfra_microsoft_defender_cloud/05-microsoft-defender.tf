@@ -25,7 +25,7 @@ resource "azurerm_subscription_policy_assignment" "asb_assignment" {
 resource "azurerm_security_center_subscription_pricing" "mdc_arm" {
   tier          = local.effective_defender_tier
   resource_type = "Arm"
-  subplan       = local.effective_defender_tier == "Standard" ? "PerTransaction" : null
+  subplan       = local.effective_defender_tier == "Standard" ? "PerApiCall" : null
 }
 
 resource "azurerm_security_center_subscription_pricing" "mdc_appservices" {
@@ -182,4 +182,59 @@ resource "azurerm_security_center_automation" "la-exports" {
   }
 
   scopes = [data.azurerm_subscription.current.id]
+}
+
+############################################################
+# AMBA Platform Action Group & Subscription FinOps Budget
+############################################################
+
+resource "azurerm_monitor_action_group" "amba_platform" {
+  count               = var.enable_amba_alerts ? 1 : 0
+  name                = "ag-amba-platform-${local.environment}"
+  resource_group_name = azurerm_resource_group.sharedinfra_mdc_rg.name
+  short_name          = "ambaplat"
+  location            = "global"
+  tags                = local.tags
+
+  email_receiver {
+    name                    = "platform-sre"
+    email_address           = var.finops_alert_emails[0]
+    use_common_alert_schema = true
+  }
+}
+
+resource "azurerm_consumption_budget_subscription" "platform_monthly_budget" {
+  count           = var.enable_finops_budgets ? 1 : 0
+  name            = "budget-sub-platform-${local.environment}"
+  subscription_id = data.azurerm_subscription.current.id
+  amount          = var.monthly_budget_amount
+  time_grain      = "Monthly"
+
+  time_period {
+    start_date = var.budget_start_date
+  }
+
+  notification {
+    enabled        = true
+    threshold      = 80
+    operator       = "GreaterThan"
+    threshold_type = "Actual"
+    contact_emails = var.finops_alert_emails
+  }
+
+  notification {
+    enabled        = true
+    threshold      = 100
+    operator       = "GreaterThan"
+    threshold_type = "Actual"
+    contact_emails = var.finops_alert_emails
+  }
+
+  notification {
+    enabled        = true
+    threshold      = 110
+    operator       = "GreaterThan"
+    threshold_type = "Forecasted"
+    contact_emails = var.finops_alert_emails
+  }
 }

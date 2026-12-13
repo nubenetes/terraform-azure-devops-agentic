@@ -56,6 +56,11 @@ module "europe_aks" {
   hub_vnet_id                                        = var.hub_vnet_id_europe
   enable_forced_tunneling                            = var.enable_forced_tunneling
   hub_firewall_private_ip                            = var.hub_firewall_private_ip
+  enable_diagnostic_settings                         = var.enable_diagnostic_settings
+  enable_amba_alerts                                 = var.enable_amba_alerts
+  enable_finops_budgets                              = var.enable_finops_budgets
+  monthly_budget_amount                              = var.monthly_budget_amount
+  enable_resource_locks                              = var.enable_resource_locks
 }
 
 module "us_aks" {
@@ -103,6 +108,11 @@ module "us_aks" {
   hub_vnet_id                                        = var.hub_vnet_id_us
   enable_forced_tunneling                            = var.enable_forced_tunneling
   hub_firewall_private_ip                            = var.hub_firewall_private_ip
+  enable_diagnostic_settings                         = var.enable_diagnostic_settings
+  enable_amba_alerts                                 = var.enable_amba_alerts
+  enable_finops_budgets                              = var.enable_finops_budgets
+  monthly_budget_amount                              = var.monthly_budget_amount
+  enable_resource_locks                              = var.enable_resource_locks
 }
 
 check "aks_cluster_Regional_deployment" {

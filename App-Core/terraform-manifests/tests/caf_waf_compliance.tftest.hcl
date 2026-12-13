@@ -116,4 +116,9 @@ run "verify_app_core_waf_policy_and_security_pro" {
     condition     = var.storage_blob_versioning_enabled == true && var.storage_account_replication_type == "GZRS"
     error_message = "App-Core production storage must support GZRS replication and blob versioning."
   }
+
+  assert {
+    condition     = var.enable_diagnostic_settings == true && var.enable_amba_alerts == true && var.enable_finops_budgets == true && var.enable_service_plan_autoscale == true
+    error_message = "App-Core must enable diagnostics, AMBA alerts, FinOps budgets, and Service Plan autoscale by default."
+  }
 }

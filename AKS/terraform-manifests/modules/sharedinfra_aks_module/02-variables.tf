@@ -224,3 +224,45 @@ variable "hub_firewall_private_ip" {
   type        = string
   default     = ""
 }
+
+variable "enable_diagnostic_settings" {
+  description = "Attach Azure Monitor Diagnostic Settings to the AKS cluster control plane"
+  type        = bool
+  default     = true
+}
+
+variable "enable_amba_alerts" {
+  description = "Provision Azure Monitor Baseline Alerts (AMBA) Action Group and metric alerts for AKS"
+  type        = bool
+  default     = true
+}
+
+variable "enable_finops_budgets" {
+  description = "Provision FinOps resource group consumption budget alerts for AKS compute"
+  type        = bool
+  default     = true
+}
+
+variable "monthly_budget_amount" {
+  description = "Monthly AKS Resource Group FinOps budget threshold in billing currency"
+  type        = number
+  default     = 2500
+}
+
+variable "budget_start_date" {
+  description = "RFC3339 first-of-month start date for Azure Consumption Budget"
+  default     = "2026-01-01T00:00:00Z"
+  type        = string
+}
+
+variable "alert_emails" {
+  description = "Recipient email addresses for AMBA AKS alerts and FinOps budget notifications"
+  type        = list(string)
+  default     = ["cloud-admin@example.com"]
+}
+
+variable "enable_resource_locks" {
+  description = "Enable CanNotDelete lock on Production AKS Log Analytics Workspace"
+  type        = bool
+  default     = false
+}

@@ -392,3 +392,33 @@ variable "purge_soft_delete_on_destroy" {
   type        = bool
   default     = false
 }
+
+variable "enable_finops_budgets" {
+  description = "Deploy FinOps subscription consumption budget alerts (80% actual, 100% actual, 110% forecasted)"
+  type        = bool
+  default     = true
+}
+
+variable "monthly_budget_amount" {
+  description = "Monthly subscription budget cap in billing currency for FinOps cost governance"
+  type        = number
+  default     = 5000
+}
+
+variable "enable_amba_alerts" {
+  description = "Provision Azure Monitor Baseline Alerts (AMBA) platform Action Group"
+  type        = bool
+  default     = true
+}
+
+variable "enable_diagnostic_settings" {
+  description = "Route Hub Azure Firewall diagnostics logs and metrics to Platform Log Analytics"
+  type        = bool
+  default     = true
+}
+
+variable "enable_resource_locks" {
+  description = "Enable CanNotDelete management locks on Production Hub VNets"
+  type        = bool
+  default     = false
+}

@@ -113,4 +113,9 @@ run "verify_app_catalog_waf_policy_and_waf_pillars" {
     condition     = var.storage_blob_versioning_enabled == true && var.storage_soft_delete_days >= 14
     error_message = "App-Catalog storage must enforce blob versioning and >= 14 day soft delete retention."
   }
+
+  assert {
+    condition     = var.enable_diagnostic_settings == true && var.enable_amba_alerts == true && var.enable_finops_budgets == true && var.enable_service_plan_autoscale == true
+    error_message = "App-Catalog must enable per-tenant diagnostics, AMBA alerts, FinOps budgets, and Service Plan autoscale by default."
+  }
 }

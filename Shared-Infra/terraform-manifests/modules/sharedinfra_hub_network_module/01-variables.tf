@@ -78,3 +78,21 @@ variable "private_dns_zone_names" {
     "privatelink.azurecr.io",
   ]
 }
+
+variable "log_analytics_workspace_id" {
+  description = "Log Analytics Workspace ID for Hub Firewall Diagnostic Settings"
+  type        = string
+  default     = ""
+}
+
+variable "enable_diagnostic_settings" {
+  description = "Attach Azure Monitor Diagnostic Settings to Hub networking control plane resources"
+  type        = bool
+  default     = true
+}
+
+variable "enable_resource_locks" {
+  description = "Enable CanNotDelete management locks on Production Hub VNets (opt-in for CI teardown compatibility)"
+  type        = bool
+  default     = false
+}

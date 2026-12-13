@@ -97,6 +97,11 @@ run "verify_aks_waf_security_and_multiaz_pro" {
     condition     = var.aks_vnet_cidr == "10.240.0.0/16" && var.aks_service_cidr == "10.0.0.0/19"
     error_message = "AKS IPAM must maintain non-overlapping VNet and Kubernetes service CIDRs."
   }
+
+  assert {
+    condition     = var.enable_diagnostic_settings == true && var.enable_amba_alerts == true && var.enable_finops_budgets == true
+    error_message = "AKS must enable control-plane diagnostics, AMBA alerts, and FinOps budgets by default."
+  }
 }
 
 run "verify_aks_cni_overlay_mode" {
