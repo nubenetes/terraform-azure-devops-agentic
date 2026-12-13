@@ -5,7 +5,7 @@
 [![Reviewed By: Antigravity Gemini 4 Carbon & Hydrogen](https://img.shields.io/badge/Reviewed%20By-Antigravity%20Gemini%204%20Carbon%20%26%20Hydrogen-0F9D58.svg)](https://github.com/nubenetes/terraform-azure-devops-agentic)
 [![Status: Untested PoC](https://img.shields.io/badge/Status-Untested%20PoC-orange.svg)](https://github.com/nubenetes/terraform-azure-devops-agentic)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-green.svg)](LICENSE)
-[![Release: 2.4.0-agentic](https://img.shields.io/badge/Release-2.4.0--agentic-blueviolet.svg)](CHANGELOG.md)
+[![Release: 2.4.1-agentic](https://img.shields.io/badge/Release-2.4.1--agentic-blueviolet.svg)](CHANGELOG.md)
 [![Azure CAF Dec 2026: Compliant](https://img.shields.io/badge/Azure_CAF_Dec_2026-Compliant-0078D4.svg)](docs/151-CAF_2026_AND_WAF_COMPLIANCE_ARCHITECTURE.md)
 [![Well-Architected Dec 2026: 5 Pillars](https://img.shields.io/badge/Well--Architected_Dec_2026-5_Pillars-107C10.svg)](docs/151-CAF_2026_AND_WAF_COMPLIANCE_ARCHITECTURE.md)
 [![Repo Footprint: 4.9 MB](https://img.shields.io/badge/Repo%20Footprint-4.9%20MB-brightgreen.svg)](https://github.com/nubenetes/terraform-azure-devops-agentic)
@@ -41,7 +41,7 @@
 [![Ingress: App Gateway WAF v2](https://img.shields.io/badge/Ingress-App%20Gateway%20WAF%20v2-008AD7.svg)](https://learn.microsoft.com/en-us/azure/web-application-firewall/ag/ag-overview)
 [![Data Link: Azure Private Link](https://img.shields.io/badge/Data%20Link-Azure%20Private%20Link-informational.svg)](https://learn.microsoft.com/en-us/azure/private-link/)
 [![Observability: Prometheus & Grafana](https://img.shields.io/badge/Observability-Prometheus%20%26%20Grafana-E6522C.svg?logo=prometheus&logoColor=white)](https://prometheus.io)
-[![Diagrams: 65 Native Mermaid SVGs](https://img.shields.io/badge/Diagrams-65%20Mermaid%20SVGs-FF3670.svg?logo=mermaid&logoColor=white)](README.md#31-global-enterprise-architecture-diagram-mermaid)
+[![Diagrams: 73 Native Mermaid SVGs](https://img.shields.io/badge/Diagrams-73%20Mermaid%20SVGs-FF3670.svg?logo=mermaid&logoColor=white)](README.md#31-global-enterprise-architecture-diagram-mermaid)
 
 ---
 
@@ -53,7 +53,7 @@
 > * **Agentic Blueprint Creation (`v2.0.0-agentic`–`v2.1.0-agentic`, September–October 2026)**: Generated from scratch and brought to 100% `.tfvars` origin parity by **Google Antigravity** using **Gemini 3.8 Flash**.
 > * **Comprehensive Multi-Stack Audit & Remediation (`v2.2.0-agentic`–`v2.2.1-agentic`, December 2026)**: Audited and remediated across all 8 Terraform stacks, DevOps pipelines, IPAM allocations (`10.240.0.0/16` non-overlapping AKS ranges), and Microsoft Entra/Defender GUIDs by **Google Antigravity** using **Gemini 4 Carbon** and **Gemini 4 Hydrogen**.
 > * **CAF-2026 & Azure WAF 2026 Compliance Architecture (`v2.3.0-agentic`, December 2026)**: Elevated with `Platform-Governance/` CAF Management Groups & Azure Policies, Hub-Spoke & Private Link DNS backbones, WAF Policy `DRS 2.1` + `BotManager 1.0`, Multi-AZ & Storage/KV/AppService/AKS hardening (without AVM), `Checkov`/`TFLint`/`Trivy` pipeline gates, 3 Master Sequenced DevOps Pipelines, and 5 native `terraform test` suites by **Google Antigravity** using **Gemini 4 Carbon** and **Gemini 4 Hydrogen**.
-> * **Azure Well-Architected Framework (5 Pillars, Dec 2026) & CAF Dec 2026 Full Alignment (`v2.4.0-agentic`, December 2026)**: Extended with CAF Workload Landing Zones & AI Landing Zone (`mg-caf-*-lz-ai`), 9 MG-scoped Azure Policy guardrails (including `CostCentre` tag enforcement & `Modify` tag inheritance + Corp NIC Public IP deny), Defender for ARM (`PerApiCall`), Azure Monitor Diagnostic Settings (`allLogs`/`AllMetrics`), AMBA baseline Action Groups & Metric Alerts, FinOps monthly subscription & per-RG consumption budgets (`80%`/`100%`/`110%`), Capacity Resilience App Service Plan autoscaling, Production zero-cold-start Edge capacity (`agw_min_capacity = 2`), and opt-in `CanNotDelete` resource locks by **Google Antigravity** using **Gemini 4 Carbon** and **Gemini 4 Hydrogen**.
+> * **Azure Well-Architected Framework (5 Pillars, Dec 2026) & CAF Dec 2026 Full Alignment (`v2.4.0-agentic`–`v2.4.1-agentic`, December 2026)**: Extended with CAF Workload Landing Zones & AI Landing Zone (`mg-caf-*-lz-ai`), 9 MG-scoped Azure Policy guardrails (including `CostCentre` tag enforcement & `Modify` tag inheritance + Corp NIC Public IP deny), Defender for ARM (`PerApiCall`), Azure Monitor Diagnostic Settings (`allLogs`/`AllMetrics`), AMBA baseline Action Groups & Metric Alerts, FinOps monthly subscription & per-RG consumption budgets (`80%`/`100%`/`110%`), Capacity Resilience App Service Plan autoscaling, Production zero-cold-start Edge capacity (`agw_min_capacity = 2`), opt-in `CanNotDelete` resource locks, directly rendered open CAF/WAF Mermaid diagrams, a 3-era categorized change inventory, and end-to-end lifecycle runbooks by **Google Antigravity** using **Gemini 4 Carbon** and **Gemini 4 Hydrogen**.
 >
 > **Testing Status**: **9/9 TERRAFORM ROOTS VALIDATED OFFLINE + 5/5 NATIVE `terraform test` SUITES PASSING; UNTESTED IN A LIVE AZURE TENANT**.
 > Unlike the base repository [`nubenetes/terraform-azure-devops`](https://github.com/nubenetes/terraform-azure-devops) (which was rigorously deployed, tested, and validated in a live enterprise Microsoft Azure cloud environment with active subscriptions, live AKS clusters, MongoDB Atlas tenants, and operational pipelines), **this modernized codebase has passed `terraform validate` and static Azure API readiness checks offline, but has NOT been executed or verified against live Azure subscriptions, Azure DevOps instances, or MongoDB Atlas clusters**.
@@ -75,6 +75,7 @@
     - [3.1 Global Enterprise Architecture Diagram (Mermaid)](#31-global-enterprise-architecture-diagram-mermaid)
     - [3.2 Multi-Region Hub-and-Spoke Topology](#32-multi-region-hub-and-spoke-topology)
     - [3.3 Decoupled Module Tiering Strategy](#33-decoupled-module-tiering-strategy)
+    - [3.4 CAF December 2026 Governance and Five-Pillar Well-Architected Diagram (Mermaid)](#34-caf-december-2026-governance-and-five-pillar-well-architected-diagram-mermaid)
 4. [Document Inventory](#4-document-inventory)
 5. [DevSecOps Pipeline Orchestration and Gate Flow](#5-devsecops-pipeline-orchestration-and-gate-flow)
     - [5.1 Pipeline Lifecycle and Decision Flow (Mermaid)](#51-pipeline-lifecycle-and-decision-flow-mermaid)
@@ -98,10 +99,12 @@
     - [9.4 Automated Static Security Scanning](#94-automated-static-security-scanning)
 10. [Comprehensive Modernization and Difference Matrix](#10-comprehensive-modernization-and-difference-matrix)
     - [10.1 Deep-Dive Comparison: Base Repo vs. Agentic Modernized Repo](#101-deep-dive-comparison-base-repo-vs-agentic-modernized-repo)
+    - [10.2 Categorized Change Inventory: Original Repo vs. Prior Agentic Releases vs. Dec 2026 CAF and WAF](#102-categorized-change-inventory-original-repo-vs-prior-agentic-releases-vs-dec-2026-caf-and-waf)
 11. [Repository Structure and Component Catalog](#11-repository-structure-and-component-catalog)
 12. [Onboarding, Prerequisites and Operational Runbooks](#12-onboarding-prerequisites-and-operational-runbooks)
     - [12.1 Local Engineering Prerequisites](#121-local-engineering-prerequisites)
     - [12.2 Deployment Sequence](#122-deployment-sequence)
+    - [12.3 Completing the Full End-to-End Lifecycle (Bootstrap, Provision, Harden, Operate, and Destroy)](#123-completing-the-full-end-to-end-lifecycle-bootstrap-provision-harden-operate-and-destroy)
 13. [Troubleshooting and Known Failure Modes](#13-troubleshooting-and-known-failure-modes)
 14. [Public References and Curated Learning Library](#14-public-references-and-curated-learning-library)
     - [14.1 Terraform and HashiCorp Architecture](#141-terraform-and-hashicorp-architecture)
@@ -120,7 +123,7 @@
 
 This repository, [`nubenetes/terraform-azure-devops-agentic`](https://github.com/nubenetes/terraform-azure-devops-agentic), establishes a next-generation **enterprise reference architecture and DevSecOps blueprint** for multi-tenant, multi-region cloud workloads deployed across **Microsoft Azure**, **Microsoft Entra ID**, and **MongoDB Atlas Cloud**.
 
-Built upon the battle-tested foundational concepts of [`nubenetes/terraform-azure-devops`](https://github.com/nubenetes/terraform-azure-devops), this project refactors and upgrades the entire infrastructure stack to reflect the cutting-edge standards available in **September 2026**:
+Built upon the battle-tested foundational concepts of [`nubenetes/terraform-azure-devops`](https://github.com/nubenetes/terraform-azure-devops), this project refactors and upgrades the entire infrastructure stack to reflect **December 2026** standards across **Microsoft CAF-2026** and the **5-Pillar Azure Well-Architected Framework**:
 
 *   **Terraform Core Modernization**: Upgraded from legacy `~> 1.4` / `~> 1.5` constraints to `>= 1.9.0, < 2.0.0` (targeting Terraform 1.10+ and 1.15+), introducing continuous validation via `check` blocks, declarative `import` and `removed` blocks, and cross-variable validation rules.
 *   **AzureRM Provider v4.x Adoption**: Complete transition to `hashicorp/azurerm ~> 4.0`, resolving deprecations around resource group auto-purge behaviors, modernizing Linux Web Apps, and standardizing TLS 1.2+ encryption for multi-tenant storage.
@@ -261,88 +264,72 @@ While HashiCorp Terraform Stacks provides an elegant HCL-native graph for HCP Cl
 
 ### 3.1 Global Enterprise Architecture Diagram (Mermaid)
 
-<details>
-<summary><b>📊 Click to expand Diagram: Global Enterprise Architecture Diagram</b></summary>
-
 ```mermaid
 flowchart TB
+    subgraph Gov ["Platform-Governance (Tier 0 - Zero AVM)"]
+        direction TB
+        CAF_MG["11 CAF Dec 2026 MGs<br/>Workload & AI LZs"]
+        CAF_Pol["9 MG Azure Policies<br/>MCSB & CostCentre Tag"]
+    end
     subgraph Users ["Client and Ingress Layer"]
         direction TB
         User["End Users /<br/>Client Applications"]
         DNS["Azure Public DNS /<br/>Traffic Manager"]
         User -->|HTTPS : 443| DNS
     end
-    subgraph Hub_VNet ["Shared-Infra: Regional Hub VNet (10.0.0.0/16)"]
+    subgraph Hub_VNet ["Shared-Infra: Hub VNet (10.100.0.0/22)"]
         direction TB
-        FW["Azure Firewall /<br/>NAT Gateway"]
-        PrivDNS["Azure Private DNS<br/>Shared Zones"]
-        LogAnalytics["Azure Log Analytics<br/>Workspace"]
-        Prometheus["Azure Managed<br/>Prometheus and Grafana"]
+        FW["Azure Firewall /<br/>Zonal NAT Gateway"]
+        PrivDNS["6 Centralized Private<br/>DNS Link Zones"]
+        LogAnalytics["Platform Log Analytics<br/>& Defender for ARM"]
+        FinOpsSub["Subscription Budget<br/>AMBA Action Group"]
     end
-    subgraph Spoke_AKS ["AKS Spoke: Container Compute Hub (10.1.0.0/16)"]
+    subgraph Spoke_AKS ["AKS Spoke: Compute Hub (10.240.0.0/16)"]
         direction TB
-        AKS_Cluster["AKS Enterprise Cluster<br/>(Azure CNI Overlay)"]
-        Ingress_Nginx["Ingress-NGINX<br/>Controller"]
-        Microservices["Core Containerized<br/>Workloads (Pods)"]
-        AKS_Identity["Workload Identity<br/>(OIDC Federated Token)"]
+        AKS_Cluster["Multi-AZ AKS<br/>(Cilium eBPF & RBAC)"]
+        Ingress_Nginx["Ingress-NGINX &<br/>Prom/Grafana Stack"]
+        AKS_Ops["AKS Control Diagnostics<br/>AMBA & RG Budget"]
         AKS_Cluster --> Ingress_Nginx
-        Ingress_Nginx --> Microservices
     end
-    subgraph Spoke_AppCore ["App-Core Spoke: Application and Persistence (10.2.0.0/16)"]
+    subgraph Spoke_AppCore ["App-Core & Catalog (10.10.0.0/24)"]
         direction TB
-        AppGW["Application Gateway<br/>WAF v2 (SSL Offload)"]
-        Front_SPA["Linux Web App:<br/>Frontend SPA"]
-        Back_API["Linux Web App:<br/>Backend API"]
-        Blob_Storage["Azure Storage Account<br/>(Blob / EULA / TLS 1.2)"]
-        KeyVault["Azure Key Vault<br/>(RBAC & Purge Protect)"]
-        AppGW -->|Private Routing| Front_SPA
-        AppGW -->|API Traffic| Back_API
-        Back_API -->|Private Link / Token| KeyVault
-        Back_API -->|Blob Storage API| Blob_Storage
+        AppGW["App GW WAF v2<br/>(DRS 2.1 & BotMgr)"]
+        WebApps["P2v3 Linux Web Apps<br/>Autoscale & VNet Integ"]
+        DataStores["Storage GZRS & KV 90d<br/>Private Endpoints /27"]
+        AppOps["AMBA Alerts & HTTP5xx<br/>RG Budgets & Locks"]
+        AppGW -->|Private Routing| WebApps
+        WebApps -->|Private Link| DataStores
     end
-    subgraph MongoDB_Cloud ["External Data Tier: MongoDB Atlas Managed Cloud"]
+    subgraph MongoDB_Cloud ["External Data Tier: MongoDB Atlas"]
         direction TB
-        Atlas_Cluster["MongoDB Atlas<br/>Advanced Cluster<br/>(ReplicaSet M10)"]
-        Atlas_Admin["Database Admin &<br/>Custom Roles"]
-        Atlas_Backup["Continuous Cloud Backup<br/>& Point-in-Time Restore"]
+        Atlas_Cluster["MongoDB Atlas<br/>Advanced Cluster M10"]
     end
-    subgraph Identity_Tier ["Security and Identity Plane: Microsoft Entra ID"]
+    subgraph Identity_Tier ["Security Plane: Microsoft Entra ID"]
         direction TB
-        Entra_ID["Microsoft Entra ID<br/>(Tenant)"]
-        App_Registrations["App Registrations &<br/>Service Principals"]
-        Custom_Security_Attr["Custom Security<br/>Attributes (ABAC)"]
-        CAP["Conditional Access<br/>Policies"]
-        Entra_ID -.->|Identity Governance| App_Registrations
-        Entra_ID -.->|Enforce MFA & Compliance| CAP
-        App_Registrations -.->|Custom Attributes| Custom_Security_Attr
+        Entra_ID["Entra ID Tenant<br/>OIDC, CAP & CSA ABAC"]
     end
+    Gov -->|Enforce Guardrails| Hub_VNet
+    Gov -->|Enforce Guardrails| Spoke_AppCore
     DNS -->|Public VIP| AppGW
     AppGW -->|Cluster Ingress| Ingress_Nginx
-    Hub_VNet <-->|VNet Peering| Spoke_AKS
-    Hub_VNet <-->|VNet Peering| Spoke_AppCore
-    Back_API -->|SRV Connection| Atlas_Cluster
-    Microservices -->|Workload Identity| KeyVault
-    Microservices -->|SRV Connection| Atlas_Cluster
-    Entra_ID -.->|"Federated Token (OIDC)"| AKS_Identity
+    Hub_VNet <-->|Opt-In Peering| Spoke_AKS
+    Hub_VNet <-->|Opt-In Peering| Spoke_AppCore
+    WebApps -->|SRV Connection| Atlas_Cluster
+    AKS_Cluster -.->|Federated OIDC| Entra_ID
 ```
 
-</details>
-
 #### Diagram 2 Description and Architectural Breakdown
-*   **Client & Ingress Layer**:
-    *   `End Users / Client Applications` access platform services over HTTPS (port 443) routed through `Azure Public DNS / Traffic Manager`.
-    *   Ingress traffic is inspected and routed by `Application Gateway WAF v2`, which enforces SSL/TLS termination and OWASP Core Rule Sets.
-*   **Regional Hub Virtual Network (10.0.0.0/16 - `Shared-Infra`)**:
-    *   Houses centralized `Azure Firewall / NAT Gateway` for unified outbound egress inspection and routing.
-    *   Hosts `Azure Private DNS Zones` providing seamless private domain resolution across all peered spokes.
-    *   Aggregates enterprise diagnostics, metrics, and security audit trails inside `Azure Log Analytics Workspace` and `Azure Managed Prometheus & Grafana`.
-*   **Compute Spoke VNet (10.1.0.0/16 - `AKS`)**:
-    *   Runs containerized workloads across dedicated System and User node pools inside `Azure Kubernetes Service (AKS)`.
-    *   Implements `Azure CNI Overlay` networking, providing high-density pod IP allocation without exhausting spoke VNet CIDRs.
-    *   Directs in-cluster traffic via an internal `Ingress-NGINX Controller`.
-*   **Application Core Spoke VNet (10.2.0.0/16 - `App-Core`)**:
-    *   Executes mission-critical services on isolated Linux Web Apps (`Front SPA` and `Back API`).
-    *   Accesses `Azure Key Vault` and `Azure Storage Accounts` strictly via Azure Private Endpoints.
+*   **Platform Governance Plane (`Platform-Governance/`, Zero AVM)**:
+    *   Enforces the **11-node CAF December 2026 Management Group hierarchy** (*Workload Landing Zones*, including **`mg-caf-*-lz-ai` AI and Data**).
+    *   Applies **9 MG-scoped built-in Azure Policy guardrails** (MCSB baseline, mandatory `Environment` and `CostCentre` tags with automated `Modify` tag inheritance, Corp NIC Public IP deny, and Storage HTTPS/private isolation).
+*   **Client and Ingress Layer**:
+    *   `End Users / Client Applications` access platform services over HTTPS (port 443) through `Azure Public DNS` into Multi-AZ `Application Gateway WAF v2` (`Prevention` mode, `DRS 2.1` + `BotManager 1.0`, `AppGwSslPolicy20220101S`).
+*   **Regional Hub Virtual Network (`10.100.0.0/22` Europe / `10.101.0.0/22` US — `Shared-Infra`)**:
+    *   Hosts zonal NAT Gateway, opt-in Multi-AZ Azure Firewall (`FirewallPolicy`), **6 Centralized Private Link DNS Zones**, Microsoft Defender for Cloud (`Standard` in `pro`, including `Arm` / `PerApiCall`), Platform Log Analytics diagnostics, AMBA Action Groups, and subscription FinOps budgets (`80%`/`100%`/`110%`).
+*   **AKS Compute Spoke (`10.240.0.0/16`, Service CIDR `10.0.0.0/19` — `AKS`)**:
+    *   Deploys 3-zone Multi-AZ AKS (`aks_local_account_disabled = true`) powered by **Cilium eBPF** (and optional Azure CNI Overlay), AKS control-plane `allLogs` Diagnostic Settings, AMBA CPU/Memory alerts, RG FinOps budget, and optional Hub Forced Tunneling UDR.
+*   **Workload Landing Zones (`10.10.0.0/24` — `App-Core` and `App-Catalog`)**:
+    *   Runs `P2v3`/`P1v3` App Services with `azurerm_monitor_autoscale_setting`, `snet-pe` `/27` + `snet-webapps` `/27`, `GZRS` Storage (Blob Versioning + 14-day soft delete), 90-day Key Vaults, AMBA HTTP 5xx/Unhealthy Host alerts, and opt-in `CanNotDelete` locks in `pro`.
 *   **Managed Data Tier (`MongoDB Atlas`)**:
     *   Deploys a dedicated 3-node M10 replica set managed within MongoDB Atlas cloud infrastructure.
     *   Routes all application query traffic securely through `Azure Private Link` without any public IP routing.
@@ -367,7 +354,23 @@ Each region hosts an independent Hub Virtual Network housing centralized egress 
 
 ### 3.3 Decoupled Module Tiering Strategy
 To minimize blast radius, the repository is split into 7 decoupled lifecycle tiers (orchestrated sequentially via [`pipelines/`](pipelines/)):
-0.  [`Platform-Governance/`](Platform-Governance/): Azure CAF 2026 Management Group hierarchy (10 MGs), subscription placement, and MG-scoped Azure Policy guardrails.
+0.  [`Platform-Governance/`](Platform-Governance/): Azure CAF December 2026 Management Group hierarchy (**11 MGs** incl. Workload Landing Zones & AI Landing Zone `lz_ai`), optional subscription placement, and **9 MG-scoped Azure Policy guardrails**.
+
+### 3.4 CAF December 2026 Governance and Five-Pillar Well-Architected Diagram (Mermaid)
+
+```mermaid
+flowchart TB
+    Root["CAF Dec 2026<br/>Enterprise Governance"] --> MGs["11 Management Groups<br/>Platform, Corp,<br/>Online, AI & Sandbox"]
+    Root --> Pols["9 Azure Policies<br/>MCSB, Allowed Regions,<br/>CostCentre Inheritance"]
+    Root --> WAF5["Well-Architected<br/>5 Pillars (Dec 2026)"]
+    WAF5 --> P1["1. Reliability<br/>Multi-AZ 1-2-3 & GZRS<br/>CanNotDelete Locks"]
+    WAF5 --> P2["2. Security & L7 WAF<br/>DRS 2.1 + BotMgr 1.0<br/>Defender + PrivateLink"]
+    WAF5 --> P3["3. Cost / FinOps<br/>Sub & RG Budgets 80/110%<br/>Modify Cost Tags"]
+    WAF5 --> P4["4. Ops Excellence<br/>allLogs Diagnostics<br/>AMBA Alerts & 5 Tests"]
+    WAF5 --> P5["5. Perf Efficiency<br/>Plan Autoscale (P2v3)<br/>AKS Cilium eBPF"]
+```
+
+> Full pillar traceability, feature-flag matrices, and Control-to-Code mappings are maintained in [`docs/151-CAF_2026_AND_WAF_COMPLIANCE_ARCHITECTURE.md`](docs/151-CAF_2026_AND_WAF_COMPLIANCE_ARCHITECTURE.md).
 1.  [`Shared-Infra/`](Shared-Infra/): Core Hub VNet (`10.100.0.0/22` / `10.101.0.0/22`), network peering backbones, centralized Private Link DNS zones, zonal NAT Gateway, optional Azure Firewall, and Defender for Cloud security baselines.
 2.  [`App-Users/`](App-Users/) & [`App-Users-Config/`](App-Users-Config/): Microsoft Entra ID security groups, users, Conditional Access Policies, and automated provisioning definitions.
 3.  [`App-Catalog/`](App-Catalog/): Multi-tenant application catalog web services, diagnostic engines, and isolated client MongoDB Atlas clusters.
@@ -851,6 +854,21 @@ The validation stages incorporate automated security inspection points for **Che
 | **Terraform Stacks Availability** | Mentioned as vision, but pipeline-orchestrated | Explicitly analyzed and proven unavailable (Section 2) | Provides formal architectural proof why Stacks cannot replace Azure DevOps in this architecture. |
 | **Documentation Format** | Heavy binary media (~1.4 GB mp4/audio/slides) | 100% lightweight Markdown & native Mermaid diagrams | Keeps repository agile (<20 MB), easy to clone, and version-controllable in code reviews. |
 
+### 10.2 Categorized Change Inventory: Original Repo vs. Prior Agentic Releases vs. Dec 2026 CAF and WAF
+
+For teams auditing the exact evolution from the upstream repository (`v1.8.13`) through the earlier agentic baseline (`v2.0.0-agentic`–`v2.1.0-agentic`) up to the December 2026 CAF + 5-Pillar Well-Architected release (`v2.2.0-agentic`–`v2.4.1-agentic`):
+
+| Category | Original Repo (`v1.8.13`) | Prior Agentic Releases (`v2.0`–`v2.1`) | Current CAF & WAF Blueprint (`v2.2`–`v2.4.1-agentic`) |
+| :--- | :--- | :--- | :--- |
+| **A. Governance & Policies** | None at MG scope | None (`Platform-Governance/` absent) | Tier-0 `Platform-Governance/` (custom module, zero AVM): **11 CAF MGs** (Workload LZs + `lz_ai`) + **9 MG Policies** |
+| **B. Hub-Spoke & IPAM** | Standalone VNets; overlapping AKS/Svc CIDRs | Legacy CIDRs preserved | Regional Hubs (`10.100.0.0/22` / `10.101.0.0/22`), 6 PrivateLink DNS zones, AKS `10.240.0.0/16`, `snet-pe`, `GatewayManager` NSG |
+| **C. Edge Security & Identity** | Inline WAF (`OWASP 3.2`); static SP secrets | Inline WAF; draft OIDC + placeholder GUIDs | Standalone WAF Policy (`DRS 2.1` + `BotManager 1.0`), `AppGwSslPolicy20220101S`, restored Entra/Defender GUIDs, `Arm`/`PerApiCall` |
+| **D. Cost, Ops & Autoscale** | No budgets, AMBA alerts, diagnostics, or autoscale | Same gaps as original | `azurerm_monitor_diagnostic_setting`, **AMBA** Action Groups & Metric Alerts, FinOps Budgets (`80/100/110%`), `P2v3` Autoscale, `CanNotDelete` locks |
+| **E. Agentic Bug & Hygiene Fixes** | Tested on live AzureRM v3; CLI `-var secret_*` | Obfuscated GUIDs; `DOCKER_REGISTRY_*` in `app_settings`; PII history | Removed `DOCKER_REGISTRY_*` v4 errors, fixed Hub Diag plan `count`, `TF_VAR_secret_*` env-only, clean Git history |
+| **F. Pipelines & Verification** | Per-stack pipelines on `ubuntu-20.04`; no tests | Root `ubuntu-latest` drafts | 7-layer forward/reverse `pipelines/` DAGs + `TFLint`/`Checkov`/`Trivy` gates + **9/9 validate** + **5/5 native `terraform test`** |
+
+> See [`docs/151` Section 7](docs/151-CAF_2026_AND_WAF_COMPLIANCE_ARCHITECTURE.md#7-categorized-architectural-delta-original-repo-vs-prior-agentic-releases-vs-december-2026-caf-and-waf) for the complete bulleted inventory per category.
+
 ---
 
 ## 11. Repository Structure and Component Catalog
@@ -925,13 +943,31 @@ Before running or testing any Terraform code locally:
 
 ### 12.2 Deployment Sequence
 Due to inter-layer dependencies, the infrastructure tiers must be applied in strict sequential order (automated end-to-end by [`pipelines/01-master-caf-waf-provision-sequence-pipeline.yml`](pipelines/01-master-caf-waf-provision-sequence-pipeline.yml) and torn down in reverse order by [`pipelines/02-master-caf-waf-destroy-sequence-pipeline.yml`](pipelines/02-master-caf-waf-destroy-sequence-pipeline.yml)):
-1.  **Platform-Governance**: Provisions the 10 CAF 2026 Management Groups, optional subscription placement, and 5 MG-scoped Azure Policy guardrails.
-2.  **Shared-Infra**: Provisions the regional Hub VNets (`10.100.0.0/22` / `10.101.0.0/22`), Private Link DNS Zones, NAT Gateway, optional Azure Firewall, and Microsoft Defender policies.
+1.  **Platform-Governance**: Provisions the 11 CAF Dec 2026 Management Groups (Workload Landing Zones + `lz_ai`), optional subscription placement, and 9 MG-scoped Azure Policy guardrails.
+2.  **Shared-Infra**: Provisions the regional Hub VNets (`10.100.0.0/22` / `10.101.0.0/22`), 6 Private Link DNS Zones, NAT Gateway, optional Azure Firewall + diagnostics, Microsoft Defender (`Arm`/`PerApiCall`), AMBA Action Group, and subscription FinOps budget.
 3.  **App-Users**: Configures Entra ID groups and identity boundaries.
-4.  **AKS Cluster**: Deploys the Multi-AZ Kubernetes compute plane, Cilium CNI, and node pools.
-5.  **App-Core**: Provisions WAF Policy `DRS 2.1` + `BotManager 1.0`, Multi-AZ Application Gateway, VNet-integrated App Services, Key Vaults, Private Endpoints, and MongoDB Atlas.
-6.  **App-Catalog**: Registers catalog services with WAF Policy `DRS 2.1`, Private Endpoints, and tenant databases.
+4.  **AKS Cluster**: Deploys the Multi-AZ Kubernetes compute plane, Cilium CNI, node pools, control-plane diagnostics, AMBA alerts, and RG FinOps budget.
+5.  **App-Core**: Provisions WAF Policy `DRS 2.1` + `BotManager 1.0`, Multi-AZ Application Gateway (`agw_min_capacity = 2` in `pro`), `P2v3` App Services with Autoscale, 90d Key Vaults, `GZRS` Storage, Private Endpoints, diagnostics, AMBA alerts, and FinOps budget.
+6.  **App-Catalog**: Registers per-tenant catalog services with WAF Policy `DRS 2.1`, Private Endpoints, per-tenant diagnostics/AMBA/Autoscale/FinOps budgets, and tenant databases.
 7.  **Day2-Ops**: Deploys Ingress-NGINX controllers, cert-manager, and Prometheus monitoring.
+
+### 12.3 Completing the Full End-to-End Lifecycle (Bootstrap, Provision, Harden, Operate, and Destroy)
+
+```mermaid
+flowchart LR
+    P0["Phase 0: Bootstrap<br/>Remote State & OIDC<br/>TF_VAR_secret_* Env"] --> P1["Phase 1: Offline Gate<br/>fmt & validate 9/9<br/>terraform test 5/5"]
+    P1 --> P2["Phase 2: ENG Rollout<br/>develop Branch DAG<br/>PoC-Safe Cost Tier"]
+    P2 --> P3["Phase 3: PRO Harden<br/>main ManualValidation<br/>FW, PE & Locks On"]
+    P3 --> P4["Phase 4: Day-2 Ops<br/>AMBA Alerts & Logs<br/>FinOps Budget Audits"]
+    P4 --> P5["Phase 5: Decommission<br/>Disable Locks First<br/>Reverse 7-Tier Destroy"]
+```
+
+1.  **Phase 0 — Bootstrap Remote State, Entra OIDC & Variable Groups**: Provision one Azure Storage backend container per tier, register Workload Identity Federation (`ARM_USE_OIDC=true`) Service Connections, and store secrets exclusively in Azure DevOps Variable Groups mapped to `env: TF_VAR_secret_*`.
+2.  **Phase 1 — Offline & Pull-Request Compliance Gate**: Run `terraform fmt -check -recursive`, `terraform validate` (9 roots), `terraform test` (5 suites), and trigger [`03-caf-waf-compliance-audit-pipeline.yml`](pipelines/03-caf-waf-compliance-audit-pipeline.yml) (`TFLint`, `Checkov`, `Trivy`).
+3.  **Phase 2 — Engineering Rollout (`develop` -> `eng`)**: Trigger [`01-master-caf-waf-provision-sequence-pipeline.yml`](pipelines/01-master-caf-waf-provision-sequence-pipeline.yml) on `develop` using PoC-safe FinOps defaults while keeping diagnostics, AMBA alerts, and budgets active.
+4.  **Phase 3 — Production Hardening Promotion (`main` -> `pro`)**: Merge via PR to `main`, approve each `ManualValidation@0` gate, and enable Corp hardening toggles (`enable_subscription_associations`, `enable_azure_firewall`, `enable_hub_peering`, `enable_forced_tunneling`, `enable_private_endpoints`, `enable_app_service_zone_balancing`, `enable_resource_locks`).
+5.  **Phase 4 — Day-2 Observability & FinOps Governance**: Track `allLogs` streams in Log Analytics, AMBA notifications (`UnhealthyHostCount`, `Http5xx`, AKS CPU/Mem), App Service Plan autoscale events, and monthly `80%`/`100%`/`110%` FinOps budget alerts.
+6.  **Phase 5 — Safe Unlock & Reverse Teardown**: Apply `enable_resource_locks = false` first if `CanNotDelete` locks are active in `pro`, then run [`02-master-caf-waf-destroy-sequence-pipeline.yml`](pipelines/02-master-caf-waf-destroy-sequence-pipeline.yml) (`App-Core` down to `Platform-Governance`). See [`docs/151`](docs/151-CAF_2026_AND_WAF_COMPLIANCE_ARCHITECTURE.md#8-end-to-end-lifecycle-completion-guide) and [`docs/413`](docs/413-END_TO_END_PIPELINE_SEQUENCE_AND_COMPLIANCE_GATES.md#6-operational-runbook-completing-the-full-infrastructure-lifecycle) for details.
 
 ---
 

@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.4.1-agentic] - 2026-12-13
+
+**Refined by**: **Google Antigravity** using **Gemini 4 Carbon** and **Gemini 4 Hydrogen** (Open CAF/WAF Mermaid Diagrams, 3-Era Categorized Delta Inventory & End-to-End Lifecycle Runbook).
+
+### Changed & Added (Documentation Clarity & Lifecycle Traceability)
+- **Directly Rendered Open Mermaid Diagrams**: Removed `<details>` collapse wrappers across `README.md` (`3.1`, `3.4`, `12.3`), `docs/151` (`2.1`, `3.1`, `4`, `8`), and `docs/413` (`2.1`, `3.1`), adding a new 5-Pillar Well-Architected diagram (`docs/151`, `README.md` `3.4`) and an End-to-End 6-Phase Lifecycle diagram (`docs/151` Section `8`, `README.md` `12.3`) so all CAF/WAF topology graphs render immediately on GitHub.
+- **Categorized Three-Era Change Inventory**: Added `docs/151` Section `7` (`7.1 Three-Era Evolution Matrix` and `7.2 Detailed Change Inventory by Category` A–F) and `README.md` Section `10.2` contrasting the original upstream repository (`v1.8.13`), prior agentic drafts (`v2.0.0`–`v2.1.0-agentic`), and the December 2026 CAF/WAF + agentic audit baseline (`v2.2.0`–`v2.4.1-agentic`).
+- **End-to-End Lifecycle Completion Runbook**: Added actionable Phase 0–Phase 5 execution guides across `README.md` `12.3`, `docs/151` Section `8`, and `docs/413` Section `6` covering Remote Backend/OIDC bootstrap, local/PR gates, `develop` (`eng`) deployment, `main` (`pro`) Corp hardening promotion, Day-2 AMBA/FinOps monitoring, and lock-safe reverse teardown.
+- **Metadata Synchronization**: Updated `README.md` overview, diagram count badge (`73 Mermaid SVGs`), tier summaries, `docs/113`, `GEMINI.md`, and `.well-known/ai-context.md` to reflect 11 CAF MGs, 9 MG policies, 9 validated Terraform roots, and 5 passing `terraform test` suites.
+
 ## [2.4.0-agentic] - 2026-12-13
 
 **Reviewed & Hardened by**: **Google Antigravity** using **Gemini 4 Carbon** and **Gemini 4 Hydrogen** (Full 5-Pillar Microsoft Azure Well-Architected Framework Dec 2026 & CAF Dec 2026 Compliance, **zero AVM modules**).
