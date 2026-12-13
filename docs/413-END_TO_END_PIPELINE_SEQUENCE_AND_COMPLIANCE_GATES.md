@@ -8,17 +8,22 @@
 
 ## 📑 Table of Contents
 
-- [1. Master Orchestration Philosophy](#1-master-orchestration-philosophy)
-- [2. Seven-Domain Provisioning DAG](#2-seven-domain-provisioning-dag)
-    - [2.1 Forward Dependency Sequence Diagram](#21-forward-dependency-sequence-diagram)
-    - [2.2 Stage-by-Stage Execution Contract](#22-stage-by-stage-execution-contract)
-- [3. Reverse-Dependency Teardown Sequence](#3-reverse-dependency-teardown-sequence)
-    - [3.1 Reverse Destruction Flow Diagram](#31-reverse-destruction-flow-diagram)
-- [4. Shift-Left Security and Compliance Gates](#4-shift-left-security-and-compliance-gates)
-    - [4.1 Automated Security Scanning Pipeline](#41-automated-security-scanning-pipeline)
-    - [4.2 Offline Native Terraform Compliance Testing](#42-offline-native-terraform-compliance-testing)
-- [5. Pipeline Asset Inventory](#5-pipeline-asset-inventory)
-- [6. Validated Reference Library (Official and Community)](#6-validated-reference-library-official-and-community)
+- [Master Orchestration Philosophy](#1-master-orchestration-philosophy)
+- [Seven-Domain Provisioning DAG](#2-seven-domain-provisioning-dag)
+    - [Forward Dependency Sequence Diagram](#21-forward-dependency-sequence-diagram)
+    - [Stage-by-Stage Execution Contract](#22-stage-by-stage-execution-contract)
+- [Reverse-Dependency Teardown Sequence](#3-reverse-dependency-teardown-sequence)
+    - [Reverse Destruction Flow Diagram](#31-reverse-destruction-flow-diagram)
+- [Shift-Left Security and Compliance Gates](#4-shift-left-security-and-compliance-gates)
+    - [Automated Security Scanning Pipeline](#41-automated-security-scanning-pipeline)
+    - [Offline Native Terraform Compliance Testing](#42-offline-native-terraform-compliance-testing)
+- [Pipeline Asset Inventory](#5-pipeline-asset-inventory)
+- [Operational Runbook: Completing the Full Infrastructure Lifecycle](#6-operational-runbook-completing-the-full-infrastructure-lifecycle)
+    - [Phase 0: Remote State, Entra ID OIDC Federation, and Variable Groups](#61-phase-0-remote-state-entra-id-oidc-federation-and-variable-groups)
+    - [Phase 1: Local and Pull-Request Compliance Verification](#62-phase-1-local-and-pull-request-compliance-verification)
+    - [Phase 2 and Phase 3: Engineering Rollout and Production Hardening Promotion](#63-phase-2-and-phase-3-engineering-rollout-and-production-hardening-promotion)
+    - [Phase 4 and Phase 5: Day-2 Observability and Safe Reverse Decommissioning](#64-phase-4-and-phase-5-day-2-observability-and-safe-reverse-decommissioning)
+- [Validated Reference Library (Official and Community)](#7-validated-reference-library-official-and-community)
 
 ---
 
@@ -36,9 +41,6 @@ Defined in [`01-master-caf-waf-provision-sequence-pipeline.yml`](../pipelines/01
 
 ### 2.1 Forward Dependency Sequence Diagram
 
-<details>
-<summary><b>📊 Click to expand Diagram: Seven-Stage Forward Provisioning Sequence</b></summary>
-
 ```mermaid
 flowchart TB
     S0["Stage 0:<br/>Platform-Governance<br/>(CAF MG & Policy)"] --> S1["Stage 1:<br/>Shared-Infra<br/>(Hub Net, DNS, Defender)"]
@@ -52,8 +54,6 @@ flowchart TB
     S4 --> S6
     S5 --> S6
 ```
-
-</details>
 
 ### 2.2 Stage-by-Stage Execution Contract
 
@@ -70,9 +70,6 @@ Defined in [`02-master-caf-waf-destroy-sequence-pipeline.yml`](../pipelines/02-m
 
 ### 3.1 Reverse Destruction Flow Diagram
 
-<details>
-<summary><b>📊 Click to expand Diagram: Reverse-Dependency Teardown Pipeline</b></summary>
-
 ```mermaid
 flowchart TB
     Gate{"Stage 0:<br/>Blast-Radius Approval<br/>(ManualValidation@0)"} --> R1["1. Destroy App-Core<br/>(Apps, WAF, Backup)"]
@@ -83,8 +80,6 @@ flowchart TB
     R5 --> R6["6. Destroy Shared-Infra<br/>(Hub VNet, DNS, MDC)"]
     R6 --> R7["7. Destroy Governance<br/>(Management Groups)"]
 ```
-
-</details>
 
 ## 4. Shift-Left Security and Compliance Gates
 
@@ -99,7 +94,7 @@ flowchart TB
 
 ### 4.2 Offline Native Terraform Compliance Testing
 
-Five stacks ship declarative [`caf_waf_compliance.tftest.hcl`](../App-Core/terraform-manifests/tests/caf_waf_compliance.tftest.hcl) test suites built with Terraform `mock_provider` blocks, enabling sub-minute offline verification of CAF Management Group naming, non-overlapping Hub/AKS IPAM CIDRs, `Microsoft_DefaultRuleSet 2.1` WAF policies, Multi-AZ spreading (`["1", "2", "3"]`), Cilium eBPF networking, `P2v3` App Service Plans, and 90-day Key Vault retention without cloud credentials.
+Five stacks ship declarative [`caf_waf_compliance.tftest.hcl`](../App-Core/terraform-manifests/tests/caf_waf_compliance.tftest.hcl) test suites built with Terraform `mock_provider` blocks, enabling sub-minute offline verification of the 11-MG / 9-policy CAF hierarchy, non-overlapping Hub/AKS IPAM CIDRs, `Microsoft_DefaultRuleSet 2.1` WAF policies, Multi-AZ spreading (`["1", "2", "3"]`), Cilium eBPF networking, `P2v3` Service Plan autoscaling, AMBA alerts, FinOps budgets, and 90-day Key Vault retention without cloud credentials.
 
 ## 5. Pipeline Asset Inventory
 
@@ -112,9 +107,36 @@ Five stacks ship declarative [`caf_waf_compliance.tftest.hcl`](../App-Core/terra
 | [`jobs-provision-terraform-layer.yml`](../pipelines/templates/jobs-provision-terraform-layer.yml) | Parameterized Validate, Plan, Approve, Apply chain | Master Provisioning |
 | [`jobs-destroy-terraform-layer.yml`](../pipelines/templates/jobs-destroy-terraform-layer.yml) | Parameterized Init and Destroy job template | Master Teardown |
 
+## 6. Operational Runbook: Completing the Full Infrastructure Lifecycle
+
+### 6.1 Phase 0: Remote State, Entra ID OIDC Federation, and Variable Groups
+
+1.  **Bootstrap Remote Backend**: Provision one dedicated Azure Storage Account container per layer (`platform-governance`, `shared-infra`, `app-users`, `aks`, `day2ops`, `app-catalog`, `app-core`) matching each stack's `backend "azurerm"` key in `providers.tf`.
+2.  **Configure Workload Identity Federation (OIDC)**: Bind passwordless Azure DevOps ARM Service Connections to Entra ID Managed Identities with tenant Management Group Contributor (for Tier 0), Subscription Owner/User Access Administrator, and Entra Graph API permissions (`App-Users`).
+3.  **Populate Masked Variable Groups**: Store sensitive inputs (`secret_mongodb_atlas_*`, `secret_appGatewayListenerSecure`, `secret_docker_registry_server_password`, etc.) exclusively inside Azure DevOps secret Library groups mapped to `env: TF_VAR_secret_*`.
+
+### 6.2 Phase 1: Local and Pull-Request Compliance Verification
+
+Before merging feature branches into `develop`, execute local validation and trigger PR validation via [`03-caf-waf-compliance-audit-pipeline.yml`](../pipelines/03-caf-waf-compliance-audit-pipeline.yml):
+
+*   Verify HCL formatting across all stacks (`terraform fmt -check -recursive`).
+*   Validate provider schemas across all **9** Terraform roots (`terraform init -backend=false && terraform validate`).
+*   Execute all **5** offline mocked `terraform test` suites (`Platform-Governance`, `Shared-Infra`, `AKS`, `App-Catalog`, `App-Core`).
+*   Resolve any `Checkov`, `Trivy`, `TFLint`, or `scripts/validate_mermaid.py` findings before requesting PR approval.
+
+### 6.3 Phase 2 and Phase 3: Engineering Rollout and Production Hardening Promotion
+
+1.  **Engineering (`develop` -> `eng`)**: Run [`01-master-caf-waf-provision-sequence-pipeline.yml`](../pipelines/01-master-caf-waf-provision-sequence-pipeline.yml) against `develop`. All 7 layers deploy sequentially with FinOps cost guardrails (`Free` Defender/AKS SLA tiers, zonal NAT Gateway, `agw_min_capacity = 0`, diagnostics + AMBA alerts + monthly budgets active).
+2.  **Production Promotion (`main` -> `pro`)**: Merge `develop` into `main` via Pull Request. Trigger [`01-master-caf-waf-provision-sequence-pipeline.yml`](../pipelines/01-master-caf-waf-provision-sequence-pipeline.yml) on `main`, review each `Plan_<layer>` diff, approve `ManualValidation@0` gates, and enable Corp Landing Zone hardening variables (`enable_subscription_associations`, `enable_azure_firewall`, `enable_hub_peering`, `enable_forced_tunneling`, `enable_private_endpoints`, `enable_app_service_zone_balancing`, `enable_resource_locks`).
+
+### 6.4 Phase 4 and Phase 5: Day-2 Observability and Safe Reverse Decommissioning
+
+1.  **Day-2 Operations**: Monitor Centralized Log Analytics Workspaces (`allLogs` / `AllMetrics`), respond to **AMBA** email/Action Group notifications (`UnhealthyHostCount`, `Http5xx`, AKS CPU/Mem), track App Service Plan autoscaling events, and review `80%`/`100%`/`110%` FinOps budget alerts plus weekly scheduled [`03-caf-waf-compliance-audit-pipeline.yml`](../pipelines/03-caf-waf-compliance-audit-pipeline.yml) drift reports.
+2.  **Safe Teardown**: If `enable_resource_locks = true` was applied in `pro`, first apply `enable_resource_locks = false` across locked layers to remove `CanNotDelete` locks cleanly, then execute [`02-master-caf-waf-destroy-sequence-pipeline.yml`](../pipelines/02-master-caf-waf-destroy-sequence-pipeline.yml) and approve `Destroy_Approval_Gate` to tear down layers in reverse dependency order (`App-Core` down to `Platform-Governance`).
+
 ---
 
-## 6. Validated Reference Library (Official and Community)
+## 7. Validated Reference Library (Official and Community)
 
 - **[Azure DevOps Multi-Stage YAML Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/process/stages)**
 - **[Manual Validation Task Reference](https://learn.microsoft.com/en-us/azure/devops/pipelines/tasks/reference/manual-validation-v0)**

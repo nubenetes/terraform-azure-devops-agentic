@@ -8,24 +8,28 @@
 
 ## 📑 Table of Contents
 
-- [1. Strategic Overview and Compliance Model](#1-strategic-overview-and-compliance-model)
-    - [1.1 Custom In-House Module Sovereignty](#11-custom-in-house-module-sovereignty)
-    - [1.2 Disambiguating Azure Well-Architected Framework and Web Application Firewall](#12-disambiguating-azure-well-architected-framework-and-web-application-firewall)
-- [2. Cloud Adoption Framework December 2026 Governance Plane](#2-cloud-adoption-framework-december-2026-governance-plane)
-    - [2.1 Enterprise-Scale Management Group Hierarchy](#21-enterprise-scale-management-group-hierarchy)
-    - [2.2 Policy-as-Code Guardrails and FinOps Attribution](#22-policy-as-code-guardrails-and-finops-attribution)
-- [3. Hub-Spoke Connectivity and Private Link Topology](#3-hub-spoke-connectivity-and-private-link-topology)
-    - [3.1 Symmetrical Hub-Spoke and Private Endpoints Diagram](#31-symmetrical-hub-spoke-and-private-endpoints-diagram)
-    - [3.2 Micro-Segmentation and Application Gateway NSGs](#32-micro-segmentation-and-application-gateway-nsgs)
-- [4. Azure Well-Architected Framework Five-Pillar Alignment](#4-azure-well-architected-framework-five-pillar-alignment)
-    - [4.1 Reliability Pillar: Multi-AZ, GZRS, Backup, and Resource Locks](#41-reliability-pillar-multi-az-gzrs-backup-and-resource-locks)
-    - [4.2 Security Pillar: Zero Trust, Defender for ARM, and L7 Edge WAF v2](#42-security-pillar-zero-trust-defender-for-arm-and-l7-edge-waf-v2)
-    - [4.3 Cost Optimization Pillar: FinOps Budgets, Tag Inheritance, and Tiering](#43-cost-optimization-pillar-finops-budgets-tag-inheritance-and-tiering)
-    - [4.4 Operational Excellence Pillar: Diagnostic Settings, AMBA Alerts, and Native Tests](#44-operational-excellence-pillar-diagnostic-settings-amba-alerts-and-native-tests)
-    - [4.5 Performance Efficiency Pillar: Capacity Resilience Autoscaling and Cilium eBPF](#45-performance-efficiency-pillar-capacity-resilience-autoscaling-and-cilium-ebpf)
-- [5. Feature-Flag Operating Modes Matrix](#5-feature-flag-operating-modes-matrix)
-- [6. Control-to-Code Traceability Inventory](#6-control-to-code-traceability-inventory)
-- [7. Validated Reference Library (Official and Community)](#7-validated-reference-library-official-and-community)
+- [Strategic Overview and Compliance Model](#1-strategic-overview-and-compliance-model)
+    - [Custom In-House Module Sovereignty](#11-custom-in-house-module-sovereignty)
+    - [Disambiguating Azure Well-Architected Framework and Web Application Firewall](#12-disambiguating-azure-well-architected-framework-and-web-application-firewall)
+- [Cloud Adoption Framework December 2026 Governance Plane](#2-cloud-adoption-framework-december-2026-governance-plane)
+    - [Enterprise-Scale Management Group Hierarchy](#21-enterprise-scale-management-group-hierarchy)
+    - [Policy-as-Code Guardrails and FinOps Attribution](#22-policy-as-code-guardrails-and-finops-attribution)
+- [Hub-Spoke Connectivity and Private Link Topology](#3-hub-spoke-connectivity-and-private-link-topology)
+    - [Symmetrical Hub-Spoke and Private Endpoints Diagram](#31-symmetrical-hub-spoke-and-private-endpoints-diagram)
+    - [Micro-Segmentation and Application Gateway NSGs](#32-micro-segmentation-and-application-gateway-nsgs)
+- [Azure Well-Architected Framework Five-Pillar Alignment](#4-azure-well-architected-framework-five-pillar-alignment)
+    - [Reliability Pillar: Multi-AZ, GZRS, Backup, and Resource Locks](#41-reliability-pillar-multi-az-gzrs-backup-and-resource-locks)
+    - [Security Pillar: Zero Trust, Defender for ARM, and L7 Edge WAF v2](#42-security-pillar-zero-trust-defender-for-arm-and-l7-edge-waf-v2)
+    - [Cost Optimization Pillar: FinOps Budgets, Tag Inheritance, and Tiering](#43-cost-optimization-pillar-finops-budgets-tag-inheritance-and-tiering)
+    - [Operational Excellence Pillar: Diagnostic Settings, AMBA Alerts, and Native Tests](#44-operational-excellence-pillar-diagnostic-settings-amba-alerts-and-native-tests)
+    - [Performance Efficiency Pillar: Capacity Resilience Autoscaling and Cilium eBPF](#45-performance-efficiency-pillar-capacity-resilience-autoscaling-and-cilium-ebpf)
+- [Feature-Flag Operating Modes Matrix](#5-feature-flag-operating-modes-matrix)
+- [Control-to-Code Traceability Inventory](#6-control-to-code-traceability-inventory)
+- [Categorized Architectural Delta: Original Repo vs Prior Agentic Releases vs December 2026 CAF and WAF](#7-categorized-architectural-delta-original-repo-vs-prior-agentic-releases-vs-december-2026-caf-and-waf)
+    - [Three-Era Evolution Matrix](#71-three-era-evolution-matrix)
+    - [Detailed Change Inventory by Category](#72-detailed-change-inventory-by-category)
+- [End-to-End Lifecycle Completion Guide](#8-end-to-end-lifecycle-completion-guide)
+- [Validated Reference Library (Official and Community)](#9-validated-reference-library-official-and-community)
 
 ---
 
@@ -50,9 +54,6 @@ The [`Platform-Governance/`](../Platform-Governance/) stack implements the Tier-
 
 ### 2.1 Enterprise-Scale Management Group Hierarchy
 
-<details>
-<summary><b>📊 Click to expand Diagram: CAF Dec 2026 Management Group Hierarchy</b></summary>
-
 ```mermaid
 flowchart TB
     Root["Tenant Root Group<br/>(Entra Tenant ID)"] --> IntRoot["mg-caf-root<br/>(Intermediate Root)"]
@@ -67,8 +68,6 @@ flowchart TB
     LZ --> Online["mg-caf-lz-online<br/>(Edge WAF v2 Mode)"]
     LZ --> AILZ["mg-caf-lz-ai<br/>(AI & Data Workloads)"]
 ```
-
-</details>
 
 ### 2.2 Policy-as-Code Guardrails and FinOps Attribution
 
@@ -89,9 +88,6 @@ Hub networking is orchestrated inside [`sharedinfra_hub_network_module`](../Shar
 
 ### 3.1 Symmetrical Hub-Spoke and Private Endpoints Diagram
 
-<details>
-<summary><b>📊 Click to expand Diagram: Hub-Spoke Connectivity and Private Link Data Flow</b></summary>
-
 ```mermaid
 flowchart LR
     Internet(["Public Internet"]) -->|HTTPS TLS 1.2+| AGW["App Gateway WAF v2<br/>(DRS 2.1 & BotMgr)"]
@@ -99,11 +95,11 @@ flowchart LR
         AFW["Azure Firewall /<br/>NAT Gateway"]
         PDNS["Central Private DNS<br/>(6 PrivateLink Zones)"]
     end
-    subgraph SpokeApp ["App-Core & Catalog Spokes (10.10.0.0/24)"]
+    subgraph SpokeApp ["App-Core & Catalog (10.10.0.0/24)"]
         AGW -->|VNet Routing| WebApps["Linux Web Apps<br/>(VNet Integrated)"]
         WebApps -->|Private Link| PE["Private Endpoints<br/>(snet-pe /27)"]
     end
-    subgraph SpokeAKS ["AKS Compute Spoke (10.240.0.0/16)"]
+    subgraph SpokeAKS ["AKS Spoke (10.240.0.0/16)"]
         AKS["Multi-AZ AKS<br/>(Cilium eBPF)"]
     end
     SpokeApp <-->|Opt-In Peering| HubVNet
@@ -111,8 +107,6 @@ flowchart LR
     AKS -->|UDR 0.0.0.0/0| AFW
     PE -.->|DNS Resolution| PDNS
 ```
-
-</details>
 
 ### 3.2 Micro-Segmentation and Application Gateway NSGs
 
@@ -123,6 +117,15 @@ Every workload and platform subnet enforces explicit `azurerm_network_security_g
 *   **AKS Data-Plane Nodes Subnet**: Isolates node pools inside `nsg-aks-nodes-*` and supports opt-in forced tunneling (`enable_forced_tunneling`) via Hub Azure Firewall.
 
 ## 4. Azure Well-Architected Framework Five-Pillar Alignment
+
+```mermaid
+flowchart TB
+    WAF["Azure Well-Architected<br/>Dec 2026 (No AVM)"] --> Rel["1. Reliability<br/>Multi-AZ & GZRS<br/>CanNotDelete Locks"]
+    WAF --> Sec["2. Security<br/>WAF v2 DRS 2.1<br/>Defender & PrivateLink"]
+    WAF --> Cost["3. Cost Optimization<br/>FinOps Budgets 80/110%<br/>CAF Modify Tagging"]
+    WAF --> Ops["4. Operational Excell.<br/>AMBA Metric Alerts<br/>allLogs & 5 Test Suites"]
+    WAF --> Perf["5. Perf. Efficiency<br/>Service Plan Autoscale<br/>Cilium eBPF Overlay"]
+```
 
 ### 4.1 Reliability Pillar: Multi-AZ, GZRS, Backup, and Resource Locks
 
@@ -184,9 +187,83 @@ Every workload and platform subnet enforces explicit `azurerm_network_security_g
 | **WAF Compute Security** | Multi-AZ AKS, Cilium eBPF, Entra RBAC, Defender | [`AKS/06-aks-cluster.tf`](../AKS/terraform-manifests/modules/sharedinfra_aks_module/06-aks-cluster.tf) |
 | **WAF Data Protection** | Blob Versioning, Soft Delete, 90-Day KV, Private Link | [`App-Core/37-private-endpoints.tf`](../App-Core/terraform-manifests/modules/appcore_module/37-private-endpoints.tf) |
 
+## 7. Categorized Architectural Delta: Original Repo vs Prior Agentic Releases vs December 2026 CAF and WAF
+
+### 7.1 Three-Era Evolution Matrix
+
+| Dimension | Era 1: Original Repo (`terraform-azure-devops` `v1.8.13`) | Era 2: Prior Agentic Blueprint (`v2.0.0`–`v2.1.0-agentic`, Pre-Audit) | Era 3: Dec 2026 CAF and WAF Hardened Blueprint (`v2.2.0`–`v2.4.1-agentic`) |
+| :--- | :--- | :--- | :--- |
+| **Terraform and Providers** | Terraform `~> 1.4`, AzureRM `~> 3.63`, AzureAD `~> 2.39`, Atlas `mongodbatlas_cluster` | Terraform `>= 1.9`, AzureRM `~> 4.0`, AzureAD `~> 3.0`, `mongodbatlas_advanced_cluster` | Validated on Terraform `1.15.6` and AzureRM `4.81.0`; removed invalid `DOCKER_REGISTRY_SERVER_*` keys and plan-unknown `count` |
+| **CAF Management Groups and Policies** | None (`Shared-Infra` DNS/Defender at subscription scope only) | None (parity focus with Era 1 `.tfvars`) | Tier-0 `Platform-Governance/` (custom module, zero AVM): **11 MGs** (Workload LZs + `lz_ai`) + **9 MG Azure Policies** (`CostCentre` `Modify` inheritance, Corp PIP deny) |
+| **Network Topology and IPAM** | Standalone VNets; overlapping AKS/Service CIDR assumptions | Same Era 1 CIDRs; unverified against Hub-Spoke | Hub `10.100.0.0/22` (NE) / `10.101.0.0/22` (US) + NAT GW + opt-in Firewall + 6 PrivateLink DNS zones; AKS `10.240.0.0/16` (`10.0.0.0/19` svc); `snet-pe`, `snet-webapps`, `GatewayManager` NSG |
+| **L7 WAF and Edge Security** | Inline `waf_configuration` block (`OWASP 3.2`, Prevention) | Inline `waf_configuration`; TLS defaults | Standalone `azurerm_web_application_firewall_policy` (`DRS 2.1` + `BotManager 1.0`, `TRACE`/`TRACK` rule), `AppGwSslPolicy20220101S`, Multi-AZ, `agw_min_capacity = 2` in `pro` |
+| **Identity, Defender, and Keys** | Static SP secrets, Defender baseline, Access Policies | Partial OIDC migration; obfuscated placeholder GUIDs in some files | Official Entra/Graph/Defender GUIDs restored; Defender for `Arm` (`PerApiCall`), `Standard` in `pro`; `aks_local_account_disabled = true`; optional client KV RBAC |
+| **Well-Architected Cost and Ops** | Single Law per stack; no budgets, no AMBA alerts, no autoscale (`P1v2`/`P2v2`) | No FinOps budgets, no Diagnostic Settings, no AMBA metric alerts | `azurerm_monitor_diagnostic_setting` (`allLogs`/`AllMetrics`), AMBA Action Groups + Metric Alerts, Subscription + RG FinOps Budgets (`80/100/110%`), `P2v3`/`P1v3` Autoscale, opt-in `CanNotDelete` locks |
+| **Pipelines and Secret Hygiene** | Per-folder pipelines; `-var secret_*=$(...)` CLI flags; `ubuntu-20.04` | Root `ubuntu-latest` + `TF_VAR_` draft, pre-sequence DAG | Zero CLI `-var secret_*` flags (`TF_VAR_secret_*` env-only), OIDC, 7-stage forward/reverse `pipelines/` DAGs + `TFLint`/`Checkov`/`Trivy` gate template |
+| **Verification and Repo Cleanliness** | Validated in live enterprise Azure; ~1.4 GB binary media in Git | Untested on AzureRM v4; incomplete `.tftest.hcl` coverage; historical PII in Git | Git history scrubbed; **9/9 Terraform roots validate**; **5/5 native `terraform test` suites (8/8 runs) pass**; open directly rendered Mermaid diagrams; HTTP-200 link checks |
+
+### 7.2 Detailed Change Inventory by Category
+
+#### Category A: Agentic Audit Remediations and Runtime Fixes (`v2.2.0`–`v2.4.0-agentic`)
+*   **AKS IPAM De-Confliction**: Parameterized `aks_vnet_cidr = "10.240.0.0/16"` (`nodes`, `pods`, `api` subnets) and `aks_service_cidr = "10.0.0.0/19"` (`dns_service_ip = "10.0.0.10"`), eliminating CIDR collisions with Workload Spokes (`10.10.0.0/24`) and Regional Hubs (`10.100.0.0/22`, `10.101.0.0/22`).
+*   **Official Built-In GUID Restoration**: Restored canonical Microsoft Graph well-known App IDs, Defender for Cloud built-in CIS/MCSB initiative GUIDs, and Entra role names mistakenly sanitized in early agentic drafts.
+*   **AzureRM v4 Runtime Compatibility**: Removed redundant `DOCKER_REGISTRY_SERVER_*` entries inside `app_settings` across `App-Core` (`17-`..`20-`) and `App-Catalog` (`11-`) that `azurerm v4.81.0` rejects at `plan` time because `site_config.application_stack` owns them.
+*   **Plan-Time Unknown `count` Elimination**: Decoupled `azurerm_monitor_diagnostic_setting.hub_firewall_diag` `count` from computed `var.log_analytics_workspace_id` in `Shared-Infra`, preventing Terraform plan failures on greenfield applies.
+*   **Mock-Plan Index Resilience**: Protected `kubelet_identity[0].object_id` references in `AKS` `12-acr.tf` and `14-rbac.tf` with `try(..., azurerm_user_assigned_identity.aks_cluster.principal_id)` so offline mocked plans evaluate cleanly while live Azure plans remain unchanged.
+*   **Security and Repository Sanitization**: Eliminated active `-var secret_*` CLI invocations (`env: TF_VAR_secret_*` exclusively) and scrubbed historical PII/phone artifacts across commits and tags.
+
+#### Category B: Microsoft CAF December 2026 Governance (`Platform-Governance/`, Zero AVM)
+*   Added custom [`caf_management_groups_module`](../Platform-Governance/terraform-manifests/modules/caf_management_groups_module/03-management-groups.tf) without external AVM wrappers.
+*   Built an **11-node Management Group hierarchy** aligned with Microsoft Learn Dec 2026 **Workload Landing Zones** and dedicated **`mg-caf-*-lz-ai` (`Workload Landing Zones - AI and Data`)**.
+*   Enforced **9 MG-scoped built-in Azure Policies** (`caf-allowed-locations`, `caf-mcsb-baseline`, `caf-req-rg-env-tag`, `caf-req-rg-cost-tag`, `caf-inh-cost-tag` with `Modify` + `SystemAssigned`, `caf-sa-https-only`, `caf-corp-no-pip`, `caf-corp-sa-nopub`, `caf-kv-purge-protect`).
+
+#### Category C: Hub-Spoke Connectivity and Private Link (`Shared-Infra`, Spokes)
+*   Added [`sharedinfra_hub_network_module`](../Shared-Infra/terraform-manifests/modules/sharedinfra_hub_network_module/04-hub-vnet-and-nsg.tf) with non-overlapping Regional Hub VNets (`10.100.0.0/22` and `10.101.0.0/22`), zonal NAT Gateway, opt-in Multi-AZ Azure Firewall (`FirewallPolicy` threat intel `Deny`), and **6 centralized Private Link DNS zones**.
+*   Added dedicated `snet-pe` (`/27`), `snet-webapps` (`/27` `Microsoft.Web/serverFarms`), Application Gateway NSG `GatewayManager` (`65200-65535`) rule, and opt-in Private Endpoints in `App-Core` and `App-Catalog`.
+
+#### Category D: Azure Well-Architected Framework Five Pillars and L7 Edge WAF v2
+*   **Reliability**: Multi-AZ `["1", "2", "3"]`, `GZRS` production storage in `App-Core`, zero-cold-start `effective_agw_min_capacity = 2` in `pro`, Blob Versioning + Change Feed + 14-day soft delete, 90-day Key Vault soft delete + `purge_protection_enabled`, `purge_soft_delete_on_destroy = false`, and opt-in `CanNotDelete` `azurerm_management_lock`.
+*   **Security**: Standalone `azurerm_web_application_firewall_policy` (`Prevention`, `Microsoft_DefaultRuleSet 2.1`, `Microsoft_BotManagerRuleSet 1.0`, custom `TRACE`/`TRACK`), `AppGwSslPolicy20220101S`, Defender `Standard` in `pro` including `Arm`/`PerApiCall`, AKS `local_account_disabled = true`, Cilium eBPF + Workload Identity, and optional `enable_client_keyvault_rbac`.
+*   **Cost Optimization (FinOps)**: Monthly `azurerm_consumption_budget_subscription` (`Shared-Infra`) and `azurerm_consumption_budget_resource_group` (`AKS`, `App-Core`, per-tenant `App-Catalog`) alerting at `80%`, `100%` Actual, and `110%` Forecasted, plus standardized `CostCentre`, `WorkloadName`, `BusinessCriticality`, `DataClassification`, and `OpsCommitment` tags.
+*   **Operational Excellence (AMBA)**: `azurerm_monitor_diagnostic_setting` (`allLogs`/`AllMetrics`) and **AMBA** `azurerm_monitor_action_group` + `azurerm_monitor_metric_alert` monitoring AKS CPU/memory (`>85%`), App Gateway `UnhealthyHostCount` (`>0`), Backend `Http5xx` (`>5`), and Service Plan CPU (`>85%`).
+*   **Performance Efficiency**: Upgraded App Service Plans to `P2v3`/`P1v3`, added `azurerm_monitor_autoscale_setting` CPU scaling (`>75%` out / `<30%` in), and enabled Cilium eBPF / optional CNI Overlay on AKS.
+
+#### Category E: Sequenced End-to-End Pipelines (`pipelines/`)
+*   Created unified 7-tier forward ([`01-master-caf-waf-provision-sequence-pipeline.yml`](../pipelines/01-master-caf-waf-provision-sequence-pipeline.yml)) and reverse teardown ([`02-master-caf-waf-destroy-sequence-pipeline.yml`](../pipelines/02-master-caf-waf-destroy-sequence-pipeline.yml)) DAG orchestrators plus scheduled/PR audit ([`03-caf-waf-compliance-audit-pipeline.yml`](../pipelines/03-caf-waf-compliance-audit-pipeline.yml)).
+*   Wired shared [`include-caf-waf-security-gates.yml`](../pipelines/templates/include-caf-waf-security-gates.yml) (`terraform fmt -check`, `terraform test`, `tflint`, `checkov`, `trivy config`) into all 7 stack validation templates.
+
+#### Category F: Offline Verification and Vision 2026 Documentation
+*   Created **5 native `terraform test` suites** (`mock_provider` plan-mode across `Platform-Governance`, `Shared-Infra`, `AKS`, `App-Catalog`, `App-Core`) passing `8/8` assertions offline alongside `9/9` `terraform validate` roots.
+*   Added Manuals `151` and `413`, root `AGENTS.md`, `.markdownlint-cli2.yaml`, uncollapsed native Mermaid diagrams, and updated model provenance across `README.md`, `CHANGELOG.md`, `GEMINI.md`, and `.well-known/ai-context.md`.
+
+## 8. End-to-End Lifecycle Completion Guide
+
+```mermaid
+flowchart LR
+    P0["Phase 0: Bootstrap<br/>Remote State & OIDC<br/>TF_VAR_secret_* Env"] --> P1["Phase 1: Offline Gate<br/>fmt & validate 9/9<br/>terraform test 5/5"]
+    P1 --> P2["Phase 2: ENG Rollout<br/>develop Branch DAG<br/>PoC-Safe Cost Tier"]
+    P2 --> P3["Phase 3: PRO Harden<br/>main ManualValidation<br/>FW, PE & Locks On"]
+    P3 --> P4["Phase 4: Day-2 Ops<br/>AMBA Alerts & Logs<br/>FinOps Budget Audits"]
+    P4 --> P5["Phase 5: Decommission<br/>Disable Locks First<br/>Reverse 7-Tier Destroy"]
+```
+
+Follow these six sequential phases to execute the entire cloud lifecycle in a live tenant (see [`413-END_TO_END_PIPELINE_SEQUENCE_AND_COMPLIANCE_GATES.md`](./413-END_TO_END_PIPELINE_SEQUENCE_AND_COMPLIANCE_GATES.md) for pipeline parameters):
+
+1.  **Phase 0 — Bootstrap Remote State, OIDC, and Variable Groups**: Create one Azure Storage Blob backend container per tier (`platform-governance` through `day2ops`), register Workload Identity Federation (OIDC) Azure DevOps Service Connections, and populate masked Variable Groups (`env: TF_VAR_secret_*`).
+2.  **Phase 1 — Local and PR Static Compliance Verification**: Verify formatting, syntax, mocked compliance tests, Checkov, Trivy, and TFLint locally before opening a PR to `develop`:
+    ```bash
+    terraform fmt -check -recursive
+    terraform validate
+    terraform test
+    ```
+3.  **Phase 2 — Engineering (`develop`) 7-Tier Provisioning**: Trigger [`01-master-caf-waf-provision-sequence-pipeline.yml`](../pipelines/01-master-caf-waf-provision-sequence-pipeline.yml) on `develop`. All 7 stages execute sequentially in PoC-safe cost mode (`Free` Defender/AKS SLA, NAT Gateway instead of Azure Firewall, `agw_min_capacity = 0`).
+4.  **Phase 3 — Production (`main`) Hardened Promotion**: Promote `develop -> main` via PR, approve each `ManualValidation@0` gate, and enable Corp Landing Zone hardening toggles (`enable_subscription_associations`, `enable_azure_firewall`, `enable_hub_peering`, `enable_private_endpoints`, `enable_app_service_zone_balancing`, `enable_resource_locks`).
+5.  **Phase 4 — Day-2 Observability and FinOps Operations**: Monitor Log Analytics diagnostic workspaces (`allLogs`), AMBA Metric Alerts (`UnhealthyHostCount`, `Http5xx`, AKS CPU/Mem), Service Plan autoscale events, and monthly `80%`/`100%`/`110%` FinOps Consumption Budget notifications, plus weekly scheduled runs of [`03-caf-waf-compliance-audit-pipeline.yml`](../pipelines/03-caf-waf-compliance-audit-pipeline.yml).
+6.  **Phase 5 — Safe Unlock and Reverse-Order Teardown**: If `CanNotDelete` resource locks were enabled in `pro`, apply `enable_resource_locks = false` first so Azure permits deletion, then execute [`02-master-caf-waf-destroy-sequence-pipeline.yml`](../pipelines/02-master-caf-waf-destroy-sequence-pipeline.yml) (Stage 0 Blast-Radius Approval -> `App-Core` -> `App-Catalog` -> `Day2-ops` -> `AKS` -> `App-Users` -> `Shared-Infra` -> `Platform-Governance`).
+
 ---
 
-## 7. Validated Reference Library (Official and Community)
+## 9. Validated Reference Library (Official and Community)
 
 - **[Microsoft Cloud Adoption Framework for Azure](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/)**
 - **[Azure Landing Zone Architecture](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/landing-zone/)**
