@@ -27,7 +27,7 @@ pool:
   vmImage: 'ubuntu-latest'
 
 variables:
-  TERRAFORM_VERSION: '1.10.5'
+  TERRAFORM_VERSION: '1.15.6'
 
 stages:
 - stage: AuditAllRoots
