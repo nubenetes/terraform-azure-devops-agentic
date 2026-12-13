@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.1-agentic] - 2026-12-13
+
+### Changed
+- **`App-Catalog` Lowercase Naming & Key Vault 24-Char Guards**:
+  - Updated `variable "Enterprise_product"` default in `App-Catalog/terraform-manifests/variables.tf` from `"App-Catalog"` to `"catalog"`, resolving uppercase violations on Azure File Shares (`08-file-share.tf`) and 28-character Key Vault name overflows (`13-key-vault.tf`).
+  - Added `lower(...)` guards to `azurerm_storage_share.fs_appanalysis` (`App-Catalog/.../08-file-share.tf`) and `azurerm_storage_container.appcore` (`App-Core/.../07-storage-account.tf`), and guarded `azurerm_key_vault.App-Catalog_keyvault` with `trimsuffix(substr(lower(...), 0, 24), "-")`.
+  - Updated `App-Catalog` Application Gateway backend pool (`12-app-gateway.tf`) to bind directly to `azurerm_linux_web_app.App-Catalog[each.key].default_hostname`.
+
+### Security
+- **100% Plaintext `-var secret_*` CLI Flag Elimination**: Migrated all remaining active `-var secret_*=...` CLI parameters across `App-Catalog`, `App-Core`, `Day2-ops`, and `Shared-Infra` pipeline templates (`terraform-plan.yml`, `terraform-destroy.yml`, `terraform-import.yml`) and `boilerplates/` into masked `TF_VAR_secret_*` task `env:` blocks, achieving full parity with `README.md` Section 9.1 and `docs/325-ZERO_TRUST_AND_PIPELINE_SECURITY.md`.
+
+### Fixed
+- **Documentation Cross-Links (`docs/214-TERRAFORM_MODERNIZATION_GUIDE.md`)**: Fixed 3 outdated relative file references to point to `sharedinfra_microsoft_defender_cloud/05-microsoft-defender.tf`, `App-Core/terraform-manifests/providers.tf`, and `Day2-ops/terraform-manifests/providers.tf`.
+
 ## [2.2.0-agentic] - 2026-12-13
 
 ### Added

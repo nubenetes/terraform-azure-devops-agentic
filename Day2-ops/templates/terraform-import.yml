@@ -178,14 +178,15 @@ jobs:
               -var ssh_public_key=$(sshkey.secureFilePath)
               -var-file="$(FOLDER_WITH_TERRAFORM_FILES_AFTER_VALIDATION_STAGE)/${{ parameters.environment }}-$(GIT_BRANCH)branch.tfvars"
               -out=$(Build.ArtifactStagingDirectory)/${{ parameters.environment }}-$(Build.BuildId).out
-              -var secret_aks_kube_config_host_europe=$(aks-deng-kube-config-host)
-              -var secret_aks_kube_admin_config_client_certificate_europe=$(aks-deng-kube-config-client-certificate)
-              -var secret_aks_kube_admin_config_client_key_europe=$(aks-deng-kube-config-client-key)
-              -var secret_aks_kube_config_cluster_ca_certificate_europe=$(aks-deng-kube-config-cluster-ca-certificate)
-              -var secret_aks_kube_config_host_unitedstates=$(aks-deng-usa-kube-config-host)
-              -var secret_aks_kube_admin_config_client_certificate_unitedstates=$(aks-deng-kube-config-client-certificate-usa)
-              -var secret_aks_kube_admin_config_client_key_unitedstates=$(aks-deng-kube-config-client-key-usa)
-              -var secret_aks_kube_config_cluster_ca_certificate_unitedstates=$(aks-deng-kube-config-cluster-ca-certificate-usa)
+          env:
+            TF_VAR_secret_aks_kube_config_host_europe: '$(aks-deng-kube-config-host)'
+            TF_VAR_secret_aks_kube_admin_config_client_certificate_europe: '$(aks-deng-kube-config-client-certificate)'
+            TF_VAR_secret_aks_kube_admin_config_client_key_europe: '$(aks-deng-kube-config-client-key)'
+            TF_VAR_secret_aks_kube_config_cluster_ca_certificate_europe: '$(aks-deng-kube-config-cluster-ca-certificate)'
+            TF_VAR_secret_aks_kube_config_host_unitedstates: '$(aks-deng-usa-kube-config-host)'
+            TF_VAR_secret_aks_kube_admin_config_client_certificate_unitedstates: '$(aks-deng-kube-config-client-certificate-usa)'
+            TF_VAR_secret_aks_kube_admin_config_client_key_unitedstates: '$(aks-deng-kube-config-client-key-usa)'
+            TF_VAR_secret_aks_kube_config_cluster_ca_certificate_unitedstates: '$(aks-deng-kube-config-cluster-ca-certificate-usa)'
         ############################################
         # Terraform Plan - ENG
         ############################################
@@ -204,14 +205,15 @@ jobs:
               -var ssh_public_key=$(sshkey.secureFilePath)
               -var-file="$(FOLDER_WITH_TERRAFORM_FILES_AFTER_VALIDATION_STAGE)/${{ parameters.environment }}-$(GIT_BRANCH)branch.tfvars"
               -out=$(Build.ArtifactStagingDirectory)/${{ parameters.environment }}-$(Build.BuildId).out
-              -var secret_aks_kube_config_host_europe=$(aks-eng-kube-config-host)
-              -var secret_aks_kube_admin_config_client_certificate_europe=$(aks-eng-kube-config-client-certificate)
-              -var secret_aks_kube_admin_config_client_key_europe=$(aks-eng-kube-config-client-key)
-              -var secret_aks_kube_config_cluster_ca_certificate_europe=$(aks-eng-kube-config-cluster-ca-certificate)
-              -var secret_aks_kube_config_host_unitedstates=$(aks-eng-usa-kube-config-host)
-              -var secret_aks_kube_admin_config_client_certificate_unitedstates=$(aks-eng-kube-config-client-certificate-usa)
-              -var secret_aks_kube_admin_config_client_key_unitedstates=$(aks-eng-kube-config-client-key-usa)
-              -var secret_aks_kube_config_cluster_ca_certificate_unitedstates=$(aks-eng-kube-config-cluster-ca-certificate-usa)
+          env:
+            TF_VAR_secret_aks_kube_config_host_europe: '$(aks-eng-kube-config-host)'
+            TF_VAR_secret_aks_kube_admin_config_client_certificate_europe: '$(aks-eng-kube-config-client-certificate)'
+            TF_VAR_secret_aks_kube_admin_config_client_key_europe: '$(aks-eng-kube-config-client-key)'
+            TF_VAR_secret_aks_kube_config_cluster_ca_certificate_europe: '$(aks-eng-kube-config-cluster-ca-certificate)'
+            TF_VAR_secret_aks_kube_config_host_unitedstates: '$(aks-eng-usa-kube-config-host)'
+            TF_VAR_secret_aks_kube_admin_config_client_certificate_unitedstates: '$(aks-eng-kube-config-client-certificate-usa)'
+            TF_VAR_secret_aks_kube_admin_config_client_key_unitedstates: '$(aks-eng-kube-config-client-key-usa)'
+            TF_VAR_secret_aks_kube_config_cluster_ca_certificate_unitedstates: '$(aks-eng-kube-config-cluster-ca-certificate-usa)'
         ############################################
         # Terraform Plan - PRO
         ############################################
@@ -230,14 +232,15 @@ jobs:
               -var ssh_public_key=$(sshkey.secureFilePath)
               -var-file="$(FOLDER_WITH_TERRAFORM_FILES_AFTER_VALIDATION_STAGE)/${{ parameters.environment }}-$(GIT_BRANCH)branch.tfvars"
               -out=$(Build.ArtifactStagingDirectory)/${{ parameters.environment }}-$(Build.BuildId).out
-              -var secret_aks_kube_config_host_europe=$(aks-pro-kube-config-host)
-              -var secret_aks_kube_admin_config_client_certificate_europe=$(aks-pro-kube-config-client-certificate)
-              -var secret_aks_kube_admin_config_client_key_europe=$(aks-pro-kube-config-client-key)
-              -var secret_aks_kube_config_cluster_ca_certificate_europe=$(aks-pro-kube-config-cluster-ca-certificate)
-              -var secret_aks_kube_config_host_unitedstates=$(aks-pro-usa-kube-config-host)
-              -var secret_aks_kube_admin_config_client_certificate_unitedstates=$(aks-pro-kube-config-client-certificate-usa)
-              -var secret_aks_kube_admin_config_client_key_unitedstates=$(aks-pro-kube-config-client-key-usa)
-              -var secret_aks_kube_config_cluster_ca_certificate_unitedstates=$(aks-pro-kube-config-cluster-ca-certificate-usa)
+          env:
+            TF_VAR_secret_aks_kube_config_host_europe: '$(aks-pro-kube-config-host)'
+            TF_VAR_secret_aks_kube_admin_config_client_certificate_europe: '$(aks-pro-kube-config-client-certificate)'
+            TF_VAR_secret_aks_kube_admin_config_client_key_europe: '$(aks-pro-kube-config-client-key)'
+            TF_VAR_secret_aks_kube_config_cluster_ca_certificate_europe: '$(aks-pro-kube-config-cluster-ca-certificate)'
+            TF_VAR_secret_aks_kube_config_host_unitedstates: '$(aks-pro-usa-kube-config-host)'
+            TF_VAR_secret_aks_kube_admin_config_client_certificate_unitedstates: '$(aks-pro-kube-config-client-certificate-usa)'
+            TF_VAR_secret_aks_kube_admin_config_client_key_unitedstates: '$(aks-pro-kube-config-client-key-usa)'
+            TF_VAR_secret_aks_kube_config_cluster_ca_certificate_unitedstates: '$(aks-pro-kube-config-cluster-ca-certificate-usa)'
         ################################################################################################################
         # Publish Artifacts to Pipeline
         # (Pipeline artifacts provide a way to share files between stages in a pipeline or between different pipelines)

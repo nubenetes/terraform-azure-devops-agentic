@@ -65,14 +65,15 @@ jobs:
               -var environment=${{ parameters.environment }}
               -var gitbranch=$(GIT_BRANCH)
               -var ssh_public_key=$(sshkey.secureFilePath)
-              -var secret_aks_kube_config_host_europe=$(aks-deng-kube-config-host)
-              -var secret_aks_kube_admin_config_client_certificate_europe=$(aks-deng-kube-config-client-certificate)
-              -var secret_aks_kube_admin_config_client_key_europe=$(aks-deng-kube-config-client-key)
-              -var secret_aks_kube_config_cluster_ca_certificate_europe=$(aks-deng-kube-config-cluster-ca-certificate)
-              -var secret_aks_kube_config_host_unitedstates=$(aks-deng-usa-kube-config-host)
-              -var secret_aks_kube_admin_config_client_certificate_unitedstates=$(aks-deng-kube-config-client-certificate-usa)
-              -var secret_aks_kube_admin_config_client_key_unitedstates=$(aks-deng-kube-config-client-key-usa)
-              -var secret_aks_kube_config_cluster_ca_certificate_unitedstates=$(aks-deng-kube-config-cluster-ca-certificate-usa)
+          env:
+            TF_VAR_secret_aks_kube_config_host_europe: '$(aks-deng-kube-config-host)'
+            TF_VAR_secret_aks_kube_admin_config_client_certificate_europe: '$(aks-deng-kube-config-client-certificate)'
+            TF_VAR_secret_aks_kube_admin_config_client_key_europe: '$(aks-deng-kube-config-client-key)'
+            TF_VAR_secret_aks_kube_config_cluster_ca_certificate_europe: '$(aks-deng-kube-config-cluster-ca-certificate)'
+            TF_VAR_secret_aks_kube_config_host_unitedstates: '$(aks-deng-usa-kube-config-host)'
+            TF_VAR_secret_aks_kube_admin_config_client_certificate_unitedstates: '$(aks-deng-kube-config-client-certificate-usa)'
+            TF_VAR_secret_aks_kube_admin_config_client_key_unitedstates: '$(aks-deng-kube-config-client-key-usa)'
+            TF_VAR_secret_aks_kube_config_cluster_ca_certificate_unitedstates: '$(aks-deng-kube-config-cluster-ca-certificate-usa)'
         - task: TerraformTaskV4@4
           condition: and(eq(variables['TERRAFORM_ENV'], 'eng'),eq(variables['Build.SourceBranchName'],'main'))
           displayName: Terraform Destroy Main ENG (Enterprise DevTest Subscr)
@@ -85,14 +86,15 @@ jobs:
               -var environment=${{ parameters.environment }}
               -var gitbranch=$(GIT_BRANCH)
               -var ssh_public_key=$(sshkey.secureFilePath)
-              -var secret_aks_kube_config_host_europe=$(aks-eng-kube-config-host)
-              -var secret_aks_kube_admin_config_client_certificate_europe=$(aks-eng-kube-config-client-certificate)
-              -var secret_aks_kube_admin_config_client_key_europe=$(aks-eng-kube-config-client-key)
-              -var secret_aks_kube_config_cluster_ca_certificate_europe=$(aks-eng-kube-config-cluster-ca-certificate)
-              -var secret_aks_kube_config_host_unitedstates=$(aks-eng-usa-kube-config-host)
-              -var secret_aks_kube_admin_config_client_certificate_unitedstates=$(aks-eng-kube-config-client-certificate-usa)
-              -var secret_aks_kube_admin_config_client_key_unitedstates=$(aks-eng-kube-config-client-key-usa)
-              -var secret_aks_kube_config_cluster_ca_certificate_unitedstates=$(aks-eng-kube-config-cluster-ca-certificate-usa)
+          env:
+            TF_VAR_secret_aks_kube_config_host_europe: '$(aks-eng-kube-config-host)'
+            TF_VAR_secret_aks_kube_admin_config_client_certificate_europe: '$(aks-eng-kube-config-client-certificate)'
+            TF_VAR_secret_aks_kube_admin_config_client_key_europe: '$(aks-eng-kube-config-client-key)'
+            TF_VAR_secret_aks_kube_config_cluster_ca_certificate_europe: '$(aks-eng-kube-config-cluster-ca-certificate)'
+            TF_VAR_secret_aks_kube_config_host_unitedstates: '$(aks-eng-usa-kube-config-host)'
+            TF_VAR_secret_aks_kube_admin_config_client_certificate_unitedstates: '$(aks-eng-kube-config-client-certificate-usa)'
+            TF_VAR_secret_aks_kube_admin_config_client_key_unitedstates: '$(aks-eng-kube-config-client-key-usa)'
+            TF_VAR_secret_aks_kube_config_cluster_ca_certificate_unitedstates: '$(aks-eng-kube-config-cluster-ca-certificate-usa)'
         - task: TerraformTaskV4@4
           displayName: Terraform Destroy Main PRO (Enterprise Production Subscr)
           condition: and(eq(variables['TERRAFORM_ENV'], 'pro'),eq(variables['Build.SourceBranchName'],'main'))
@@ -105,11 +107,12 @@ jobs:
               -var environment=${{ parameters.environment }}
               -var gitbranch=$(GIT_BRANCH)
               -var ssh_public_key=$(sshkey.secureFilePath)
-              -var secret_aks_kube_config_host_europe=$(aks-pro-kube-config-host)
-              -var secret_aks_kube_admin_config_client_certificate_europe=$(aks-pro-kube-config-client-certificate)
-              -var secret_aks_kube_admin_config_client_key_europe=$(aks-pro-kube-config-client-key)
-              -var secret_aks_kube_config_cluster_ca_certificate_europe=$(aks-pro-kube-config-cluster-ca-certificate)
-              -var secret_aks_kube_config_host_unitedstates=$(aks-pro-usa-kube-config-host)
-              -var secret_aks_kube_admin_config_client_certificate_unitedstates=$(aks-pro-kube-config-client-certificate-usa)
-              -var secret_aks_kube_admin_config_client_key_unitedstates=$(aks-pro-kube-config-client-key-usa)
-              -var secret_aks_kube_config_cluster_ca_certificate_unitedstates=$(aks-pro-kube-config-cluster-ca-certificate-usa)
+          env:
+            TF_VAR_secret_aks_kube_config_host_europe: '$(aks-pro-kube-config-host)'
+            TF_VAR_secret_aks_kube_admin_config_client_certificate_europe: '$(aks-pro-kube-config-client-certificate)'
+            TF_VAR_secret_aks_kube_admin_config_client_key_europe: '$(aks-pro-kube-config-client-key)'
+            TF_VAR_secret_aks_kube_config_cluster_ca_certificate_europe: '$(aks-pro-kube-config-cluster-ca-certificate)'
+            TF_VAR_secret_aks_kube_config_host_unitedstates: '$(aks-pro-usa-kube-config-host)'
+            TF_VAR_secret_aks_kube_admin_config_client_certificate_unitedstates: '$(aks-pro-kube-config-client-certificate-usa)'
+            TF_VAR_secret_aks_kube_admin_config_client_key_unitedstates: '$(aks-pro-kube-config-client-key-usa)'
+            TF_VAR_secret_aks_kube_config_cluster_ca_certificate_unitedstates: '$(aks-pro-kube-config-cluster-ca-certificate-usa)'

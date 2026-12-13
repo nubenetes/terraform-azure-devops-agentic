@@ -5,7 +5,7 @@
 [![Reviewed By: Antigravity Gemini 4 Carbon & Hydrogen](https://img.shields.io/badge/Reviewed%20By-Antigravity%20Gemini%204%20Carbon%20%26%20Hydrogen-0F9D58.svg)](https://github.com/nubenetes/terraform-azure-devops-agentic)
 [![Status: Untested PoC](https://img.shields.io/badge/Status-Untested%20PoC-orange.svg)](https://github.com/nubenetes/terraform-azure-devops-agentic)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-green.svg)](LICENSE)
-[![Release: 2.2.0-agentic](https://img.shields.io/badge/Release-2.2.0--agentic-blueviolet.svg)](CHANGELOG.md)
+[![Release: 2.2.1-agentic](https://img.shields.io/badge/Release-2.2.1--agentic-blueviolet.svg)](CHANGELOG.md)
 [![Repo Footprint: 4.9 MB](https://img.shields.io/badge/Repo%20Footprint-4.9%20MB-brightgreen.svg)](https://github.com/nubenetes/terraform-azure-devops-agentic)
 [![Binary Blobs: 0 (Pure Code)](https://img.shields.io/badge/Binary%20Blobs-0%20(Pure%20Code)-success.svg)](https://github.com/nubenetes/terraform-azure-devops-agentic)
 [![PRs Welcome](https://img.shields.io/badge/PRs-Welcome-brightgreen.svg)](https://github.com/nubenetes/terraform-azure-devops-agentic/pulls)

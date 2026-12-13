@@ -52,17 +52,18 @@ jobs:
               -var environment=${{ parameters.environment }}
               -var-file="$(FOLDER_WITH_TERRAFORM_FILES_AFTER_VALIDATION_STAGE)/${{ parameters.environment }}.tfvars"
               -out $(FOLDER_WITH_TERRAFORM_FILES_AFTER_VALIDATION_STAGE)/${{ parameters.environment }}-$(Build.BuildId).out
-              -var secret_appGatewayListenerSecure=$(appGatewayListenerSecure-appanalysis-myclient-${{ parameters.environment }})
-              -var secret_k8s_cluster_certificate=$(k8s-cluster-cert-appanalysis-myclient-2-${{ parameters.environment }})
-              -var secret_k8s_user_client_certificate=$(k8s-user-cert-appanalysis-myclient-2-${{ parameters.environment }})
-              -var secret_k8s_user_client_key=$(k8s-user-key-appanalysis-myclient-2-${{ parameters.environment }})
-              -var secret_k8s_user_token=$(k8s-user-token-appanalysis-myclient-2-${{ parameters.environment }})
-              -var secret_docker_registry_server_password='$(docker-registry-password-1)'
-              -var secret_appcore_config_key=$(appanalysis-config-key-myclient-2-${{ parameters.environment }})
-              -var secret_mongodb_atlas_public_key=$(mongodb-atlas-Enterprise${{ parameters.environment }}test-public-key)
-              -var secret_mongodb_atlas_private_key=$(mongodb-atlas-Enterprise${{ parameters.environment }}test-private-key)
-              -var secret_mongodb_atlas_dbadmin_password=$(mongodb-atlas-Enterprise${{ parameters.environment }}test-dbuser-password)
-              -var secret_mongodb_atlas_dbuser_password=$(mongodb-atlas-Enterprise${{ parameters.environment }}test-dbuser-password)
+          env:
+            TF_VAR_secret_appGatewayListenerSecure: '$(appGatewayListenerSecure-appanalysis-myclient-${{ parameters.environment }})'
+            TF_VAR_secret_k8s_cluster_certificate: '$(k8s-cluster-cert-appanalysis-myclient-2-${{ parameters.environment }})'
+            TF_VAR_secret_k8s_user_client_certificate: '$(k8s-user-cert-appanalysis-myclient-2-${{ parameters.environment }})'
+            TF_VAR_secret_k8s_user_client_key: '$(k8s-user-key-appanalysis-myclient-2-${{ parameters.environment }})'
+            TF_VAR_secret_k8s_user_token: '$(k8s-user-token-appanalysis-myclient-2-${{ parameters.environment }})'
+            TF_VAR_secret_docker_registry_server_password: '$(docker-registry-password-1)'
+            TF_VAR_secret_appcore_config_key: '$(appanalysis-config-key-myclient-2-${{ parameters.environment }})'
+            TF_VAR_secret_mongodb_atlas_public_key: '$(mongodb-atlas-Enterprise${{ parameters.environment }}test-public-key)'
+            TF_VAR_secret_mongodb_atlas_private_key: '$(mongodb-atlas-Enterprise${{ parameters.environment }}test-private-key)'
+            TF_VAR_secret_mongodb_atlas_dbadmin_password: '$(mongodb-atlas-Enterprise${{ parameters.environment }}test-dbuser-password)'
+            TF_VAR_secret_mongodb_atlas_dbuser_password: '$(mongodb-atlas-Enterprise${{ parameters.environment }}test-dbuser-password)'
         - task: TerraformTaskV4@4
           displayName: Terraform apply
           inputs:

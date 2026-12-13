@@ -51,21 +51,22 @@ jobs:
             commandOptions: >
               -var environment=${{ parameters.environment }}
               -var gitbranch=$(GIT_BRANCH)
-              -var secret_appGatewayListenerSecure="ANY_VALUE_DIFFERENT_FROM_EMPTY_IS_VALID"
-              -var secret_docker_registry_server_password="ANY_VALUE_DIFFERENT_FROM_EMPTY_IS_VALID"
-              -var secret_mongodb_atlas_public_key=$(mongodb-atlas-Enterprisedevtest-public-key)
-              -var secret_mongodb_atlas_private_key=$(mongodb-atlas-Enterprisedevtest-private-key)
-              -var secret_mongodb_atlas_dbadmin_password="ANY_VALUE_DIFFERENT_FROM_EMPTY_IS_VALID"
-              -var secret_mongodb_atlas_dbuser_password="ANY_VALUE_DIFFERENT_FROM_EMPTY_IS_VALID"       
-              -var secret_app_analysis_config_key="ANY_VALUE_DIFFERENT_FROM_EMPTY_IS_VALID"
-              -var secret_aks_kube_config_host_europe=$(aks-eng-kube-config-host)
-              -var secret_aks_kube_config_client_certificate_europe=$(aks-eng-kube-config-client-certificate)
-              -var secret_aks_kube_config_client_key_europe=$(aks-eng-kube-config-client-key)
-              -var secret_aks_kube_config_cluster_ca_certificate_europe=$(aks-eng-kube-config-cluster-ca-certificate)
-              -var secret_aks_kube_config_host_unitedstates=$(aks-eng-usa-kube-config-host)
-              -var secret_aks_kube_config_client_certificate_unitedstates=$(aks-eng-kube-config-client-certificate-usa)
-              -var secret_aks_kube_config_client_key_unitedstates=$(aks-eng-kube-config-client-key-usa)
-              -var secret_aks_kube_config_cluster_ca_certificate_unitedstates=$(aks-eng-kube-config-cluster-ca-certificate-usa)              
+          env:
+            TF_VAR_secret_appGatewayListenerSecure: 'ANY_VALUE_DIFFERENT_FROM_EMPTY_IS_VALID'
+            TF_VAR_secret_docker_registry_server_password: 'ANY_VALUE_DIFFERENT_FROM_EMPTY_IS_VALID'
+            TF_VAR_secret_mongodb_atlas_public_key: '$(mongodb-atlas-Enterprisedevtest-public-key)'
+            TF_VAR_secret_mongodb_atlas_private_key: '$(mongodb-atlas-Enterprisedevtest-private-key)'
+            TF_VAR_secret_mongodb_atlas_dbadmin_password: 'ANY_VALUE_DIFFERENT_FROM_EMPTY_IS_VALID'
+            TF_VAR_secret_mongodb_atlas_dbuser_password: 'ANY_VALUE_DIFFERENT_FROM_EMPTY_IS_VALID'
+            TF_VAR_secret_app_analysis_config_key: 'ANY_VALUE_DIFFERENT_FROM_EMPTY_IS_VALID'
+            TF_VAR_secret_aks_kube_config_host_europe: '$(aks-eng-kube-config-host)'
+            TF_VAR_secret_aks_kube_config_client_certificate_europe: '$(aks-eng-kube-config-client-certificate)'
+            TF_VAR_secret_aks_kube_config_client_key_europe: '$(aks-eng-kube-config-client-key)'
+            TF_VAR_secret_aks_kube_config_cluster_ca_certificate_europe: '$(aks-eng-kube-config-cluster-ca-certificate)'
+            TF_VAR_secret_aks_kube_config_host_unitedstates: '$(aks-eng-usa-kube-config-host)'
+            TF_VAR_secret_aks_kube_config_client_certificate_unitedstates: '$(aks-eng-kube-config-client-certificate-usa)'
+            TF_VAR_secret_aks_kube_config_client_key_unitedstates: '$(aks-eng-kube-config-client-key-usa)'
+            TF_VAR_secret_aks_kube_config_cluster_ca_certificate_unitedstates: '$(aks-eng-kube-config-cluster-ca-certificate-usa)'
         - task: TerraformTaskV4@4
           condition: and(and(ne(variables['TERRAFORM_ENV'], 'pro'),ne(variables['TERRAFORM_ENV'], 'dem')),eq(variables['Build.SourceBranchName'],'main'))
           displayName: Terraform Destroy Main Dev/QA/UAT/Pre (Enterprise DevTest Subscr) 
@@ -77,21 +78,22 @@ jobs:
             commandOptions: >
               -var environment=${{ parameters.environment }}
               -var gitbranch=$(GIT_BRANCH)
-              -var secret_appGatewayListenerSecure="ANY_VALUE_DIFFERENT_FROM_EMPTY_IS_VALID"
-              -var secret_docker_registry_server_password="ANY_VALUE_DIFFERENT_FROM_EMPTY_IS_VALID"
-              -var secret_mongodb_atlas_public_key=$(mongodb-atlas-Enterprisedevtest-public-key)
-              -var secret_mongodb_atlas_private_key=$(mongodb-atlas-Enterprisedevtest-private-key)
-              -var secret_mongodb_atlas_dbadmin_password="ANY_VALUE_DIFFERENT_FROM_EMPTY_IS_VALID"
-              -var secret_mongodb_atlas_dbuser_password="ANY_VALUE_DIFFERENT_FROM_EMPTY_IS_VALID"       
-              -var secret_app_analysis_config_key="ANY_VALUE_DIFFERENT_FROM_EMPTY_IS_VALID"              
-              -var secret_aks_kube_config_host_europe=$(aks-eng-kube-config-host)
-              -var secret_aks_kube_config_client_certificate_europe=$(aks-eng-kube-config-client-certificate)
-              -var secret_aks_kube_config_client_key_europe=$(aks-eng-kube-config-client-key)
-              -var secret_aks_kube_config_cluster_ca_certificate_europe=$(aks-eng-kube-config-cluster-ca-certificate)
-              -var secret_aks_kube_config_host_unitedstates=$(aks-eng-usa-kube-config-host)
-              -var secret_aks_kube_config_client_certificate_unitedstates=$(aks-eng-kube-config-client-certificate-usa)
-              -var secret_aks_kube_config_client_key_unitedstates=$(aks-eng-kube-config-client-key-usa)
-              -var secret_aks_kube_config_cluster_ca_certificate_unitedstates=$(aks-eng-kube-config-cluster-ca-certificate-usa)              
+          env:
+            TF_VAR_secret_appGatewayListenerSecure: 'ANY_VALUE_DIFFERENT_FROM_EMPTY_IS_VALID'
+            TF_VAR_secret_docker_registry_server_password: 'ANY_VALUE_DIFFERENT_FROM_EMPTY_IS_VALID'
+            TF_VAR_secret_mongodb_atlas_public_key: '$(mongodb-atlas-Enterprisedevtest-public-key)'
+            TF_VAR_secret_mongodb_atlas_private_key: '$(mongodb-atlas-Enterprisedevtest-private-key)'
+            TF_VAR_secret_mongodb_atlas_dbadmin_password: 'ANY_VALUE_DIFFERENT_FROM_EMPTY_IS_VALID'
+            TF_VAR_secret_mongodb_atlas_dbuser_password: 'ANY_VALUE_DIFFERENT_FROM_EMPTY_IS_VALID'
+            TF_VAR_secret_app_analysis_config_key: 'ANY_VALUE_DIFFERENT_FROM_EMPTY_IS_VALID'
+            TF_VAR_secret_aks_kube_config_host_europe: '$(aks-eng-kube-config-host)'
+            TF_VAR_secret_aks_kube_config_client_certificate_europe: '$(aks-eng-kube-config-client-certificate)'
+            TF_VAR_secret_aks_kube_config_client_key_europe: '$(aks-eng-kube-config-client-key)'
+            TF_VAR_secret_aks_kube_config_cluster_ca_certificate_europe: '$(aks-eng-kube-config-cluster-ca-certificate)'
+            TF_VAR_secret_aks_kube_config_host_unitedstates: '$(aks-eng-usa-kube-config-host)'
+            TF_VAR_secret_aks_kube_config_client_certificate_unitedstates: '$(aks-eng-kube-config-client-certificate-usa)'
+            TF_VAR_secret_aks_kube_config_client_key_unitedstates: '$(aks-eng-kube-config-client-key-usa)'
+            TF_VAR_secret_aks_kube_config_cluster_ca_certificate_unitedstates: '$(aks-eng-kube-config-cluster-ca-certificate-usa)'
         - task: TerraformTaskV4@4
           displayName: Terraform Destroy Main Dem/Pro (Enterprise Core Subscr)
           condition: and(or(eq(variables['TERRAFORM_ENV'], 'pro'),eq(variables['TERRAFORM_ENV'], 'dem')),eq(variables['Build.SourceBranchName'],'main'))
@@ -103,18 +105,19 @@ jobs:
             commandOptions: >
               -var environment=${{ parameters.environment }}
               -var gitbranch=$(GIT_BRANCH)
-              -var secret_appGatewayListenerSecure="ANY_VALUE_DIFFERENT_FROM_EMPTY_IS_VALID"
-              -var secret_docker_registry_server_password="ANY_VALUE_DIFFERENT_FROM_EMPTY_IS_VALID"
-              -var secret_mongodb_atlas_public_key=$(mongodb-atlas-Enterprise-public-key)
-              -var secret_mongodb_atlas_private_key=$(mongodb-atlas-Enterprise-private-key)
-              -var secret_mongodb_atlas_dbadmin_password="ANY_VALUE_DIFFERENT_FROM_EMPTY_IS_VALID"
-              -var secret_mongodb_atlas_dbuser_password="ANY_VALUE_DIFFERENT_FROM_EMPTY_IS_VALID"     
-              -var secret_app_analysis_config_key="ANY_VALUE_DIFFERENT_FROM_EMPTY_IS_VALID"
-              -var secret_aks_kube_config_host_europe=$(aks-pro-kube-config-host)
-              -var secret_aks_kube_config_client_certificate_europe=$(aks-pro-kube-config-client-certificate)
-              -var secret_aks_kube_config_client_key_europe=$(aks-pro-kube-config-client-key)
-              -var secret_aks_kube_config_cluster_ca_certificate_europe=$(aks-pro-kube-config-cluster-ca-certificate)
-              -var secret_aks_kube_config_host_unitedstates=$(aks-pro-usa-kube-config-host)
-              -var secret_aks_kube_config_client_certificate_unitedstates=$(aks-pro-kube-config-client-certificate-usa)
-              -var secret_aks_kube_config_client_key_unitedstates=$(aks-pro-kube-config-client-key-usa)
-              -var secret_aks_kube_config_cluster_ca_certificate_unitedstates=$(aks-pro-kube-config-cluster-ca-certificate-usa)                
+          env:
+            TF_VAR_secret_appGatewayListenerSecure: 'ANY_VALUE_DIFFERENT_FROM_EMPTY_IS_VALID'
+            TF_VAR_secret_docker_registry_server_password: 'ANY_VALUE_DIFFERENT_FROM_EMPTY_IS_VALID'
+            TF_VAR_secret_mongodb_atlas_public_key: '$(mongodb-atlas-Enterprise-public-key)'
+            TF_VAR_secret_mongodb_atlas_private_key: '$(mongodb-atlas-Enterprise-private-key)'
+            TF_VAR_secret_mongodb_atlas_dbadmin_password: 'ANY_VALUE_DIFFERENT_FROM_EMPTY_IS_VALID'
+            TF_VAR_secret_mongodb_atlas_dbuser_password: 'ANY_VALUE_DIFFERENT_FROM_EMPTY_IS_VALID'
+            TF_VAR_secret_app_analysis_config_key: 'ANY_VALUE_DIFFERENT_FROM_EMPTY_IS_VALID'
+            TF_VAR_secret_aks_kube_config_host_europe: '$(aks-pro-kube-config-host)'
+            TF_VAR_secret_aks_kube_config_client_certificate_europe: '$(aks-pro-kube-config-client-certificate)'
+            TF_VAR_secret_aks_kube_config_client_key_europe: '$(aks-pro-kube-config-client-key)'
+            TF_VAR_secret_aks_kube_config_cluster_ca_certificate_europe: '$(aks-pro-kube-config-cluster-ca-certificate)'
+            TF_VAR_secret_aks_kube_config_host_unitedstates: '$(aks-pro-usa-kube-config-host)'
+            TF_VAR_secret_aks_kube_config_client_certificate_unitedstates: '$(aks-pro-kube-config-client-certificate-usa)'
+            TF_VAR_secret_aks_kube_config_client_key_unitedstates: '$(aks-pro-kube-config-client-key-usa)'
+            TF_VAR_secret_aks_kube_config_cluster_ca_certificate_unitedstates: '$(aks-pro-kube-config-cluster-ca-certificate-usa)'
